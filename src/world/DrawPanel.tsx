@@ -1,36 +1,63 @@
 import { useCallback, useState } from 'react'
-import { Grid3x3, Route, Undo2, X } from 'lucide-react'
-import { Button, IconButton, Select, Tabs } from '../components/UI'
+import { Grid3x3, Route, Spline, Undo2, X } from 'lucide-react'
+import { Button, IconButton, Select, Tabs, Toggle } from '../components/UI'
 import { InGame } from '../builder/InGame'
-import { cellAt, extend, middle, problemWith, rowsOf, type Drawing } from '../builder/drawing'
+import { extend, pointAt, problemWith, rowsOf, type Drawing } from '../builder/drawing'
+import { curveProblem, lengthOf, trackOf } from '../builder/curve'
 import { surveyDrawing } from '../desktop/game'
 import type { Overlay } from './FactoryMap'
 import type { XY } from './land'
 
-const blank: Drawing = { kind: 'platform', width: 2, points: [] }
+const blank: Drawing = { kind: 'platform', width: 2, level: true, points: [] }
+
+const wrongWith = (d: Drawing) => (d.kind === 'curve' ? curveProblem(d) : problemWith(d))
 
 export function useDrawing() {
   const [drawing, change] = useState(blank)
   const overlay: Overlay = useCallback(
     (c, k, x, y, hover) => {
-      const open = drawing.kind === 'road' || drawing.points.length < 2
-      const next = hover && open ? extend(drawing, cellAt(hover)) : undefined
+      const open = drawing.kind !== 'platform' || drawing.points.length < 2
+      const next = hover && open ? extend(drawing, pointAt(drawing, hover)) : undefined
       for (const [d, alpha] of [
         [next, 0.35],
         [drawing, 0.75],
       ] as const) {
         if (!d) continue
         c.globalAlpha = alpha
-        c.fillStyle = problemWith(d) ? '#d8452b' : '#fa9549'
+        const color = wrongWith(d) ? '#d8452b' : '#fa9549'
+        c.fillStyle = color
         c.strokeStyle = '#1b1b1d'
         c.lineWidth = 1
-        for (const { cells } of rowsOf(d))
-          for (const cell of cells) {
-            const m = middle(cell)
-            const side = Math.max(2, k * 8)
-            c.fillRect((m.x - 4) * k + x, (m.y - 4) * k + y, side, side)
-            if (side > 6) c.strokeRect((m.x - 4) * k + x, (m.y - 4) * k + y, side, side)
+        if (d.kind === 'curve') {
+          c.beginPath()
+          for (const p of trackOf(d)) c.lineTo(p.x * k + x, p.y * k + y)
+          c.lineJoin = 'round'
+          // A dark line with the road on top of it leaves a thin edge.
+          const wide = Math.max(3, d.width * 8 * k)
+          for (const [extra, tint] of [
+            [2, '#1b1b1d'],
+            [0, color],
+          ] as const) {
+            c.lineWidth = wide + extra
+            c.strokeStyle = tint
+            c.stroke()
           }
+          // The places that were clicked, which the road passes through.
+          c.fillStyle = '#1b1b1d'
+          for (const [px, py] of d.points) {
+            c.beginPath()
+            c.arc(px * k + x, py * k + y, 3, 0, 7)
+            c.fill()
+          }
+          continue
+        }
+        const side = Math.max(2, k * 8)
+        for (const m of rowsOf(d).flatMap((r) => r.at)) {
+          const left = m.x * k + x - side / 2,
+            top = m.y * k + y - side / 2
+          c.fillRect(left, top, side, side)
+          if (side > 6) c.strokeRect(left, top, side, side)
+        }
       }
       c.globalAlpha = 1
     },
@@ -40,7 +67,7 @@ export function useDrawing() {
     drawing,
     change,
     overlay,
-    click: (p: XY) => change((d) => extend(d, cellAt(p))),
+    click: (p: XY) => change((d) => extend(d, pointAt(d, p))),
     clear: () => change((d) => ({ ...d, points: [] })),
   }
 }
@@ -53,8 +80,12 @@ export function DrawPanel({
   onClose: () => void
 }) {
   const { drawing: d, change } = draw
-  const tiles = rowsOf(d).reduce((n, r) => n + r.cells.length, 0)
-  const problem = problemWith(d)
+  const size =
+    d.kind === 'curve'
+      ? `${Math.round(lengthOf(d))} m`
+      : `${rowsOf(d).reduce((n, r) => n + r.at.length, 0)} foundations`
+  const problem = wrongWith(d)
+  const road = d.kind !== 'platform'
   const ready = d.points.length > 1
   return (
     <aside className="site-tools draw-panel surface" aria-label="Draw on the map">
@@ -71,9 +102,10 @@ export function DrawPanel({
         tabs={[
           ['platform', 'Platform', Grid3x3],
           ['road', 'Road', Route],
+          ['curve', 'Curve', Spline],
         ]}
       />
-      {d.kind === 'road' && (
+      {road && (
         <Select
           label="Road width"
           value={d.width}
@@ -81,15 +113,20 @@ export function DrawPanel({
           options={[1, 2, 3, 4].map((n) => [n, `${n * 8} m wide`] as const)}
         />
       )}
+      {road && (
+        <Toggle value={!d.level} onChange={(follow) => change({ ...d, level: !follow })}>
+          Follow the ground
+        </Toggle>
+      )}
       <p role="status">
         {ready
-          ? `${tiles} foundations` + (d.kind === 'road' ? '. Click to go on.' : '')
+          ? size + (road ? '. Click to go on.' : '')
           : d.points.length
-            ? d.kind === 'road'
+            ? road
               ? 'Click where the road goes next.'
               : 'Click the opposite corner.'
-            : d.kind === 'road'
-              ? 'Click where the road starts.'
+            : road
+              ? 'Click where the road starts. That can be on a platform.'
               : 'Click the first corner.'}
       </p>
       {!!d.points.length && (

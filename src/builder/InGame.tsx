@@ -102,7 +102,8 @@ export function InGame({ look, intro, ready }: Props) {
           <p>
             {found.work.steps.length} steps.
             {found.slope > 4 &&
-              ` The ground drops ${Math.round(found.slope)} m, so one side will float.`}
+              ` The ground drops ${Math.round(found.slope)} m, so part of it will float.`}
+            {found.note && ' ' + found.note}
             {!found.own && ' You can only take the floor down in the game itself.'}
           </p>
           {found.shards?.unlocked && (

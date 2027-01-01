@@ -2041,6 +2041,227 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	// The curve of a Road Maker road, in its hologram or in the built road. That mod is
+	// optional, so its types are only looked up by name. Points are in meters, in the world.
+	struct FRoadPoint { FVector At; FVector Tangent; };
+	struct FRoadCurve
+	{
+		UObject* Owner = nullptr;
+		FArrayProperty* List = nullptr;
+		FStructProperty* At = nullptr;
+		FStructProperty* Tangent = nullptr;
+		FTransform Base;
+		TArray<FRoadPoint> Points;
+	};
+	TArray<FRoadCurve> RoadCurves(AActor* Of)
+	{
+		TArray<FRoadCurve> Found;
+		if (!Of) return Found;
+		for (TFieldIterator<FArrayProperty> It(Of->GetClass()); It; ++It)
+		{
+			const FStructProperty* Inner = CastField<FStructProperty>(It->Inner);
+			if (!Inner || Inner->Struct->GetName() != TEXT("RMSplinePoint")) continue;
+			FRoadCurve Curve;
+			Curve.Owner = Of;
+			Curve.List = *It;
+			Curve.Base = Of->GetActorTransform();
+			for (TFieldIterator<FStructProperty> Part(Inner->Struct); Part; ++Part)
+			{
+				if (Part->Struct != TBaseStructure<FVector>::Get()) continue;
+				(Part->GetName() == TEXT("Tangent") ? Curve.Tangent : Curve.At) = *Part;
+			}
+			if (!Curve.At || !Curve.Tangent) continue;
+			FScriptArrayHelper Items(Curve.List, Curve.List->ContainerPtrToValuePtr<void>(Of));
+			for (int32 i = 0; i < Items.Num(); ++i)
+			{
+				Curve.Points.Add({*Curve.At->ContainerPtrToValuePtr<FVector>(Items.GetRawPtr(i)),
+					*Curve.Tangent->ContainerPtrToValuePtr<FVector>(Items.GetRawPtr(i))});
+			}
+			Found.Add(Curve);
+		}
+		return Found;
+	}
+	FString RoadText(const TArray<FRoadCurve>& Curves)
+	{
+		FString Out;
+		for (const FRoadCurve& C : Curves)
+		{
+			FString Points;
+			for (const FRoadPoint& P : C.Points)
+			{
+				Points += FString::Printf(TEXT("%s[%.2f,%.2f,%.2f,%.2f,%.2f,%.2f]"), Points.IsEmpty() ? TEXT("") : TEXT(","),
+					P.At.X / 100, P.At.Y / 100, P.At.Z / 100, P.Tangent.X / 100, P.Tangent.Y / 100, P.Tangent.Z / 100);
+			}
+			const FVector O = C.Base.GetLocation() / 100;
+			Out += FString::Printf(TEXT("%s{\"name\":\"%s\",\"origin\":[%.2f,%.2f,%.2f,%.1f],\"points\":[%s]}"),
+				Out.IsEmpty() ? TEXT("") : TEXT(","), *C.List->GetName(), O.X, O.Y, O.Z, C.Base.Rotator().Yaw, *Points);
+		}
+		return Out;
+	}
+
+	// The roads of Road Maker near a place, as points along their middle with their direction.
+	FMcpToolResult ToolListRoads(const TSharedPtr<FJsonObject>& Args)
+	{
+		double X = 0, Y = 0, Radius = 100;
+		if (!Args->TryGetNumberField(TEXT("x"), X) || !Args->TryGetNumberField(TEXT("y"), Y))
+		{
+			return {true, TEXT("{\"error\":\"arguments x,y (meters) required\"}")};
+		}
+		Args->TryGetNumberField(TEXT("radius_m"), Radius);
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, X, Y, Radius, &Result]()
+		{
+			FString Items;
+			for (TActorIterator<AFGBuildable> It(World); It; ++It)
+			{
+				if (!IsValid(*It) || !It->GetClass()->GetName().StartsWith(TEXT("Build_Road_"))) continue;
+				const TArray<FRoadCurve> Curves = RoadCurves(*It);
+				if (Curves.IsEmpty()) continue;
+				const FRoadCurve& C = Curves[0];
+				FString Points;
+				bool bNear = false;
+				for (const FRoadPoint& P : C.Points)
+				{
+					const FVector At = C.Base.TransformPosition(P.At) / 100, T = C.Base.TransformVector(P.Tangent) / 100;
+					bNear |= FVector::Dist2D(At, FVector(X, Y, 0)) <= Radius;
+					Points += FString::Printf(TEXT("%s[%.2f,%.2f,%.2f,%.3f,%.3f,%.3f]"), Points.IsEmpty() ? TEXT("") : TEXT(","),
+						At.X, At.Y, At.Z, T.X, T.Y, T.Z);
+				}
+				if (!bNear) continue;
+				Items += FString::Printf(TEXT("%s{\"cls\":\"%s\",\"points\":[%s]}"), Items.IsEmpty() ? TEXT("") : TEXT(","), *It->GetClass()->GetName(), *Points);
+			}
+			Result = FString::Printf(TEXT("{\"items\":[%s]}"), *Items);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
+	// Build one piece of a curved road with the Road Maker mod, if the player has it.
+	// points: [{x,y,z,tx,ty,tz}], where t is the direction of the curve there.
+	FMcpToolResult ToolBuildRoad(const TSharedPtr<FJsonObject>& Args)
+	{
+		double Width = 1;
+		Args->TryGetNumberField(TEXT("width"), Width);
+		bool bDry = false, bOwnCurve = true;
+		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		// false: let Road Maker choose the curve between the two ends.
+		Args->TryGetBoolField(TEXT("exact"), bOwnCurve);
+		TArray<FRoadPoint> Wanted;
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		if (Args->TryGetArrayField(TEXT("points"), List))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *List)
+			{
+				const TSharedPtr<FJsonObject>* O = nullptr;
+				double N[6] = {0, 0, 0, 0, 0, 0};
+				const TCHAR* Names[6] = {TEXT("x"), TEXT("y"), TEXT("z"), TEXT("tx"), TEXT("ty"), TEXT("tz")};
+				if (!V->TryGetObject(O)) continue;
+				for (int32 i = 0; i < 6; ++i) (*O)->TryGetNumberField(Names[i], N[i]);
+				Wanted.Add({FVector(N[0], N[1], N[2]) * 100, FVector(N[3], N[4], N[5]) * 100});
+			}
+		}
+		if (Wanted.Num() < 2 || Wanted.Num() > 200 || Width < 1 || Width > 4)
+		{
+			return {true, TEXT("{\"error\":\"arguments width (1 to 4) and points (2 to 200) required\"}")};
+		}
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, Width, bDry, bOwnCurve, &Wanted, &Result]()
+		{
+			const FString Name = FString::Printf(TEXT("Recipe_Road_%dx_C"), FMath::RoundToInt(Width));
+			TSubclassOf<UFGRecipe> Recipe;
+			if (const AFGRecipeManager* Recipes = AFGRecipeManager::Get(World))
+			{
+				for (const TSubclassOf<UFGRecipe>& R : Recipes->GetAllAvailableRecipes())
+				{
+					if (R && R->GetName() == Name && R->GetPathName().StartsWith(TEXT("/RoadMaker/"))) Recipe = R;
+				}
+			}
+			if (!Recipe)
+			{
+				Result = TEXT("{\"error\":\"Curved roads need the Road Maker mod, with its roads unlocked.\"}");
+				return;
+			}
+			APlayerController* PC = World->GetFirstPlayerController();
+			AFGCharacterPlayer* Char = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+			if (!Char)
+			{
+				Result = TEXT("{\"error\":\"no player\"}");
+				return;
+			}
+			const FVector From = Wanted[0].At;
+			double Length = 0;
+			for (int32 i = 1; i < Wanted.Num(); ++i) Length += FVector::Dist(Wanted[i - 1].At, Wanted[i].At);
+			AFGHologram* H = AFGHologram::SpawnHologramFromRecipe(Recipe, Char, From, Char);
+			if (!H)
+			{
+				Result = TEXT("{\"error\":\"road hologram spawn failed\"}");
+				return;
+			}
+			if (!H->HasActorBegunPlay()) H->DispatchBeginPlay();
+			const FVector Up(0, 0, 1);
+			H->UpdateHologramPlacement(MakePointHit(From, nullptr, Up));
+			// It puts the road on top of the aimed point. The points say where its surface goes.
+			const FVector Aim = From - FVector(0, 0, H->GetActorLocation().Z - From.Z);
+			H->UpdateHologramPlacement(MakePointHit(Aim, nullptr, Up));
+			H->DoMultiStepPlacement(true);
+			// Road Maker checks the curve it chooses itself, so give it a straight road of the
+			// same length. The app checks the turns of the real curve.
+			const FVector Ahead = H->GetActorForwardVector() * Length;
+			H->UpdateHologramPlacement(MakePointHit(bOwnCurve ? Aim + Ahead : Wanted.Last().At, nullptr, Up));
+			H->ValidatePlacementAndCost(PlayerInventory(World));
+			FString Limits;
+			for (AActor* Of : {(AActor*)H, (AActor*)AFGBuildable::GetBuildableClassFromRecipe(Recipe)->GetDefaultObject<AFGBuildable>()})
+			{
+				for (TFieldIterator<FFloatProperty> It(Of->GetClass()); It; ++It)
+				{
+					const FString N = It->GetName();
+					if (N != TEXT("mMinInnerEdgeRadius") && N != TEXT("mMinLength") && N != TEXT("mMaxLength") && N != TEXT("mMaxSlope")) continue;
+					Limits += FString::Printf(TEXT("%s\"%s\":%.2f"), Limits.IsEmpty() ? TEXT("") : TEXT(","), *N, It->GetPropertyValue_InContainer(Of));
+				}
+			}
+			const FString Before = RoadText(RoadCurves(H));
+			if (bOwnCurve)
+			{
+				int32 Set = 0;
+				for (FRoadCurve& C : RoadCurves(H))
+				{
+					if (C.Points.Num() < 2) continue;
+					// Its points are either in the world or relative to the road's start.
+					const bool bLocal = C.Points[0].At.Size() < 1000 && From.Size() > 2000;
+					FScriptArrayHelper Items(C.List, C.List->ContainerPtrToValuePtr<void>(H));
+					Items.Resize(Wanted.Num());
+					for (int32 i = 0; i < Wanted.Num(); ++i)
+					{
+						*C.At->ContainerPtrToValuePtr<FVector>(Items.GetRawPtr(i)) =
+							bLocal ? C.Base.InverseTransformPosition(Wanted[i].At) : Wanted[i].At;
+						*C.Tangent->ContainerPtrToValuePtr<FVector>(Items.GetRawPtr(i)) =
+							bLocal ? C.Base.InverseTransformVector(Wanted[i].Tangent) : Wanted[i].Tangent;
+					}
+					++Set;
+				}
+				if (!Set)
+				{
+					H->Destroy();
+					Result = FString::Printf(TEXT("{\"error\":\"This version of Road Maker works differently.\",\"curves\":[%s]}"), *Before);
+					return;
+				}
+			}
+			TSet<AActor*> Old;
+			for (TActorIterator<AFGBuildable> It(World); It; ++It) if (It->GetBuiltWithRecipe() == Recipe) Old.Add(*It);
+			Result = FinishHoloBuild(H, World, TEXT("road"), bDry);
+			FString After;
+			for (TActorIterator<AFGBuildable> It(World); It; ++It)
+			{
+				if (IsValid(*It) && It->GetBuiltWithRecipe() == Recipe && !Old.Contains(*It)) After = RoadText(RoadCurves(*It));
+			}
+			Result = Result.Left(Result.Len() - 1) + FString::Printf(TEXT(",\"limits\":{%s},\"first\":[%s],\"road\":[%s]}"), *Limits, *Before, *After);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
 	UFGPowerConnectionComponent* FindPowerConnectorNear(UWorld* World, const FVector& P, double RadiusUU, FString& OutInfo)
 	{
 		UFGPowerConnectionComponent* Best = nullptr;
@@ -2625,7 +2846,7 @@ namespace
 					++Total;
 					const FRotator Rot = D.Transform.Rotator();
 					if (Items.Len() > 0) Items += TEXT(",");
-					Items += FString::Printf(TEXT("{\"cls\":\"%s\",\"idx\":%d,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"yaw\":%.0f}"),
+					Items += FString::Printf(TEXT("{\"cls\":\"%s\",\"idx\":%d,\"x\":%.2f,\"y\":%.2f,\"z\":%.2f,\"yaw\":%.1f}"),
 						*Cls, i, L.X / 100.0, L.Y / 100.0, L.Z / 100.0, Rot.Yaw);
 				}
 			}
@@ -3494,6 +3715,8 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"lightweight_remove","description":"Remove the one foundation or wall of class name at x,y,z and return its parts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"name":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","name"]}},
+	{"name":"list_roads","description":"Roads of the Road Maker mod near x,y within radius_m: class and points [x,y,z,tx,ty,tz] along the middle.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
+	{"name":"build_road","description":"Build a curved road with the Road Maker mod. width 1 to 4, points [{x,y,z,tx,ty,tz}] in meters with the direction of the curve at each. exact false lets Road Maker choose the curve. dry_run only checks.","inputSchema":{"type":"object","properties":{"width":{"type":"number"},"points":{"type":"array","items":{"type":"object"}},"exact":{"type":"boolean"},"dry_run":{"type":"boolean"}},"required":["width","points"]}},
 	{"name":"list_players","description":"The players in the hosted world (id, name, host) and the unlocked items they can be given.","inputSchema":{"type":"object","properties":{}}},
 	{"name":"give_player","description":"Put unlocked items in a player's inventory: all of them, or none when there is no room. Takes ids from list_players.","inputSchema":{"type":"object","properties":{"player":{"type":"number"},"item":{"type":"string"},"count":{"type":"number"}},"required":["player","item","count"]}},
 	{"name":"get_power_shards","description":"How many power shards the player owns (inventory and depot), and whether overclocking is unlocked.","inputSchema":{"type":"object","properties":{}}},
@@ -3633,6 +3856,14 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("lightweight_remove"))
 	{
 		return ToolLightweightRemove(Args);
+	}
+	if (ToolName == TEXT("list_roads"))
+	{
+		return ToolListRoads(Args);
+	}
+	if (ToolName == TEXT("build_road"))
+	{
+		return ToolBuildRoad(Args);
 	}
 	if (ToolName == TEXT("list_players"))
 	{

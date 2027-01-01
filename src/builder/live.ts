@@ -25,7 +25,7 @@ import {
 export type Site = { x: number; y: number; z: number; turn: number }
 type Spot = { x: number; y: number; z: number }
 export type Step = {
-  tool: 'build' | 'build_belt' | 'wire' | 'set_recipe' | 'set_clock'
+  tool: 'build' | 'build_belt' | 'build_road' | 'wire' | 'set_recipe' | 'set_clock'
   label: string
   input: Record<string, unknown>
   // Without these the rest has nothing to stand on.

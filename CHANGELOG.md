@@ -3,7 +3,8 @@
 ## Next
 
 - **Build in game** (experimental): blueprints appear in your running game. It needs the Satisfactory MCP Server mod.
-- Draw platforms and roads on the map and build them in the game. Roads follow the ground with ramps.
+- Draw platforms and roads on the map and build them in the game. Roads stay level and join platforms at their height, or follow the ground with ramps.
+- Draw smooth curved roads that line up square with platforms, other roads or the grid. They need the Road Maker mod and our own mod, Beltline Link.
 - Machines can run up to 250%, and **Build in game** can use your power shards for it.
 - **Give items** on the Live page puts items in the inventory of anyone in the world you host. It needs our own mod, Beltline Link.
 

@@ -29,6 +29,8 @@ const CLOCK: &str = "set_clock";
 const SHARDS: &str = "get_power_shards";
 const PLAYERS: &str = "list_players";
 const GIVE: &str = "give_player";
+const ROAD: &str = "build_road";
+const ROADS: &str = "list_roads";
 const OURS: &str = "BeltlineLink";
 const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
@@ -149,7 +151,7 @@ fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
     match tool {
         DISMANTLE => exact(input),
         REMOVE_FLOOR | CLOCK => ours && exact(input),
-        SHARDS | PLAYERS | GIVE => ours,
+        SHARDS | PLAYERS | GIVE | ROAD | ROADS => ours,
         _ => ALLOWED.contains(&tool),
     }
 }
@@ -223,5 +225,7 @@ mod tests {
         assert!(!allowed("give_item", &near, true));
         assert!(allowed(GIVE, &json!({}), true));
         assert!(!allowed(GIVE, &json!({}), false));
+        assert!(allowed(ROAD, &json!({}), true));
+        assert!(!allowed(ROAD, &json!({}), false));
     }
 }
