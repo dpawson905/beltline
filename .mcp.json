@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "beltline": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp.mjs"]
+    }
+  }
+}

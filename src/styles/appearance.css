@@ -1,0 +1,161 @@
+/* Dark tokens are scoped to screens so drawings and printouts stay legible on paper. */
+@media screen {
+  :root[data-theme='dark'] {
+    --ink: #f2f5fa;
+    --copy: var(--ink);
+    --secondary: #ccd4e0;
+    --muted: #adb9ca;
+    --placeholder: #a7b3c4;
+    --paper: #1c232e;
+    --base: #10161f;
+    --hover: #303b4a;
+    --raised: #283342;
+    --tint: #242e3b;
+    --selected: #364355;
+    --line: #394655;
+    --outline: #566479;
+    --control-border: #516077;
+    --control-hover: #8090a8;
+    --outline-quiet: #394553;
+    --surface-border: #394656;
+    --primary: #f2f5fa;
+    --primary-hover: #dfe6ef;
+    --primary-ink: #111722;
+    --orange: #ff8538;
+    --notice: #ffb37d;
+    --notice-border: #804c29;
+    --notice-bg: #422e22;
+    --danger: #ff9878;
+    --success: #62dda4;
+    --success-bg: #18382e;
+    --green: #19c782;
+    --disabled-switch: #546174;
+    --scrim: #030811a1;
+    --shadow: 0 2px 4px #03071035, 0 8px 20px #0207104d;
+    --diagram-grid: #46556b82;
+    --wire: #b4c3d5;
+    --wire-text: #e1e8f1;
+    --wire-hot: #ffa362;
+    --wire-tag: #202936;
+    --wire-border: #5f7189;
+  }
+  :root[data-theme='dark'] :is(.field, textarea, option) {
+    background: #141c26;
+  }
+  :root[data-theme='dark'] :is(.field, textarea):focus-within {
+    border-color: #ff934d;
+  }
+  :root[data-theme='dark'] .button:not(.primary, .subtle, .file-button) {
+    background-color: #252f3d;
+  }
+  :root[data-theme='dark'] .button:not(.primary):hover {
+    background-color: #344156;
+  }
+  :root[data-theme='dark'] .tower-levels button[aria-pressed='true'] {
+    background: #3b4757;
+  }
+  :root[data-theme='dark'] .picture {
+    filter: drop-shadow(0 1px 1px #050b1288);
+  }
+  :root[data-theme='dark'] img.picture {
+    filter: drop-shadow(0 1px 1.5px #02060c);
+  }
+  :root[data-theme='dark'] .track:before {
+    background: #fff;
+  }
+  :root[data-theme='dark'] .track {
+    box-shadow: inset 0 0 0 1px #ffffff12;
+  }
+  :root[data-theme='dark'] .floor-diagram {
+    background: #151e2a !important;
+  }
+  :root[data-theme='dark'] .floor-diagram [fill='#e9edf3'] {
+    fill: #151e2a;
+  }
+  :root[data-theme='dark'] .floor-diagram [fill='#506276'] {
+    fill: #c1cede;
+  }
+  :root[data-theme='dark'] .floor-diagram [fill='#fff']:is(rect) {
+    fill: #2a3646;
+  }
+  :root[data-theme='dark'] .floor-diagram [stroke='#c5d0dd'] {
+    stroke: #576579;
+  }
+  :root[data-theme='dark'] .floor-diagram [fill='#c4ceda'] {
+    fill: #111923;
+  }
+  :root[data-theme='dark'] .floor-diagram [stroke='#f9fbfc'] {
+    stroke: #b0bfce;
+  }
+  :root[data-theme='dark'] .floor-diagram rect[fill='#172332'] {
+    fill: #10151d;
+  }
+  :root[data-theme='dark'] .connections text:not([fill]) {
+    fill: var(--ink);
+  }
+}
+@media print {
+  html {
+    color-scheme: light !important;
+    background: #fff !important;
+  }
+}
+.theme-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.theme-menu > .pop {
+  min-width: 11.4rem;
+  right: -0.8rem;
+}
+.theme-menu .pop small {
+  font-weight: 630;
+  margin: 0.42rem 0.73rem 0.31rem;
+}
+.theme-menu .pop > button[aria-pressed='true'] {
+  background: var(--selected);
+}
+.theme-menu .pop > button > svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--notice, #ab4700);
+}
+.theme-menu .pop svg.lucide {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+@media (max-width: 1330px) {
+  .actions .divider {
+    margin-inline: 0.32rem;
+  }
+  .actions {
+    gap: 0.3rem;
+  }
+  .actions .export-box {
+    margin-left: 0.47rem;
+  }
+}
+@media (max-width: 590px) {
+  .actions {
+    gap: 0.04rem;
+  }
+  .actions .export-box {
+    margin-left: 0.09rem;
+  }
+  .actions .icon-button {
+    width: 2.12rem;
+  }
+  .brand-area {
+    gap: 0.27rem;
+  }
+}
+@media (max-width: 415px) {
+  .actions .icon-button {
+    width: 1.97rem;
+  }
+  .brand {
+    gap: 0.24rem;
+  }
+  .actions .export-button {
+    padding-inline: 0.54rem;
+  }
+}

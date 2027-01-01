@@ -1,0 +1,248 @@
+.topbar > :first-child {
+  min-width: 0;
+}
+.topbar .actions {
+  flex-shrink: 0;
+}
+.rail {
+  position: relative;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.4rem;
+  background: var(--paper);
+  border-right: 1px solid var(--outline-quiet, #b9bfca);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  min-height: 3.9rem;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+  font-size: 0.82rem;
+  font-weight: 560;
+  color: var(--secondary, #505462);
+}
+.rail button:hover {
+  background: var(--hover);
+}
+.rail button[aria-pressed='true'] {
+  background: var(--notice-bg, #ffead8);
+  color: var(--notice, #712d00);
+  font-weight: 700;
+}
+.rail svg.lucide {
+  width: 1.55rem;
+  height: 1.55rem;
+  stroke-width: 1.7;
+}
+.rail button[data-page='explorer'] {
+  margin-top: 0.7rem;
+}
+.rail button[data-page='explorer']::before {
+  content: '';
+  position: absolute;
+  width: 2.2rem;
+  height: 1px;
+  margin-top: -0.5rem;
+  background: var(--line);
+}
+.plan-inputs .balance {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.55rem;
+  background: var(--tint, #eef1f5);
+  text-align: left;
+}
+.plan-inputs .balance:hover {
+  background: var(--hover);
+}
+.balance.bad {
+  color: var(--danger, #ae370a);
+}
+.balance b {
+  color: inherit;
+}
+.balance span {
+  color: var(--muted);
+  font-size: 0.93rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.balance svg.lucide {
+  width: 1rem;
+  height: 1rem;
+  margin-left: auto;
+}
+@media (min-width: 761px) {
+  .planner-sidebar .summary-row.equipment {
+    min-height: 3.1rem;
+  }
+  .planner-sidebar .summary-row.equipment .picture {
+    height: 2.8rem;
+    width: 3.3rem;
+  }
+  .planner-sidebar .summary-row.equipment:before {
+    left: 4rem;
+  }
+}
+.build-yourself {
+  margin-top: 0.8rem;
+}
+.welcome {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--notice-bg, #ffead8);
+  color: var(--notice, #712d00);
+}
+.welcome > button:first-child {
+  flex: 1;
+  padding: 0.65rem 0.8rem;
+  text-align: left;
+}
+.welcome b {
+  color: inherit;
+}
+.welcome > button:first-child:hover {
+  text-decoration: underline;
+}
+.deck-choice {
+  display: flex;
+  background: var(--tint, #eef1f5);
+  border-radius: 0.66rem;
+}
+.speed-row {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.87rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.25rem;
+}
+.speed-row span {
+  margin-right: auto;
+  padding-right: 0.8rem;
+}
+.speed-row button {
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.4rem;
+}
+.speed-row button[aria-pressed='true'] {
+  background: var(--selected);
+  font-weight: 700;
+}
+.help-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.tour-light,
+.tour-dim {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+}
+.tour-light {
+  border-radius: 0.8rem;
+  box-shadow:
+    0 0 0 3px var(--orange),
+    0 0 0 200vmax #0b111b8c;
+  transition: all 0.25s ease;
+}
+.tour-dim {
+  inset: 0;
+  background: #0b111b8c;
+}
+.tour-card {
+  position: fixed;
+  z-index: 61;
+  padding: 0.8rem 1.1rem 1.1rem;
+  outline: none;
+}
+.tour-card .button {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  :root {
+    --rail: 4rem;
+  }
+  #root {
+    grid-template: var(--header) minmax(0, 1fr) var(--rail) / minmax(0, 1fr);
+  }
+  .rail {
+    grid-row: 3;
+    flex-direction: row;
+    gap: 0;
+    padding: 0.2rem;
+    border-right: 0;
+    border-top: 1px solid var(--outline-quiet, #b9bfca);
+    overflow: visible;
+  }
+  .rail button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    font-size: 0.74rem;
+    gap: 0.15rem;
+  }
+  .rail button[data-page='explorer'] {
+    margin-top: 0;
+  }
+  .rail button[data-page='explorer']::before {
+    display: none;
+  }
+  .rail svg.lucide {
+    width: 1.45rem;
+    height: 1.45rem;
+  }
+  .sidebar:not(.expanded) .welcome {
+    grid-column: 1/-1;
+    margin-bottom: 0;
+  }
+  .sidebar:not(.expanded) .plan-inputs .balance {
+    margin-top: 0;
+    grid-column: 1/-1;
+    padding-block: 0.4rem;
+  }
+}
+@media (max-width: 760px) and (max-height: 500px) {
+  :root {
+    --rail: 2.7rem;
+  }
+  .rail span,
+  .sidebar:not(.expanded) .welcome {
+    display: none;
+  }
+  .sidebar:not(.expanded) .plan-inputs .balance {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-light {
+    transition: none;
+  }
+}
+@media print {
+  .rail,
+  .tour {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (min-height: 501px) {
+  /* Lift the 3D toolbar above the tour hint while it shows. */
+  :root:has(.planner-sidebar:not(.expanded) .welcome) {
+    --board-bottom: 16.1rem;
+  }
+}

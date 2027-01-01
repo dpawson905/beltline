@@ -1,0 +1,1050 @@
+{
+  "Schematic_1-1_C": {
+    "name": "Base Building",
+    "tier": 1,
+    "cost": {
+      "Desc_Cement_C": 200,
+      "Desc_IronPlate_C": 100,
+      "Desc_IronRod_C": 100
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_1-1.Schematic_1-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_LookoutTower.Recipe_LookoutTower_C",
+      "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x1_01.Recipe_Foundation_8x1_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x2_01.Recipe_Foundation_8x2_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Foundations/Recipe_Foundation_8x4_01.Recipe_Foundation_8x4_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x1_01.Recipe_Ramp_8x1_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x2_01.Recipe_Ramp_8x2_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Ramps/Recipe_Ramp_8x4_01.Recipe_Ramp_8x4_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_8x4_01.Recipe_Wall_8x4_01_C",
+      "/Game/FactoryGame/Recipes/Buildings/Walls/Recipe_Wall_Orange_8x1.Recipe_Wall_Orange_8x1_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_1-2_C": {
+    "name": "Logistics",
+    "tier": 1,
+    "cost": {
+      "Desc_IronPlate_C": 150,
+      "Desc_IronRod_C": 150,
+      "Desc_Wire_C": 300
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_1-2.Schematic_1-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentSplitter.Recipe_ConveyorAttachmentSplitter_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorAttachmentMerger.Recipe_ConveyorAttachmentMerger_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk1.Recipe_ConveyorLiftMk1_C"
+    ],
+    "items": [],
+    "flags": [
+      "mIsBuildingEfficiencyUnlocked"
+    ],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_1-3_C": {
+    "name": "Field Research",
+    "tier": 1,
+    "cost": {
+      "Desc_Wire_C": 300,
+      "Desc_IronScrew_C": 300,
+      "Desc_IronPlate_C": 100
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_1-3.Schematic_1-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Mam.Recipe_Mam_C",
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_ObjectScanner.Recipe_ObjectScanner_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_StoragePlayer.Recipe_StoragePlayer_C"
+    ],
+    "items": [
+      "/Game/FactoryGame/Resource/Environment/CrashSites/Desc_HardDrive.Desc_HardDrive_C"
+    ],
+    "flags": [
+      "mIsMapUnlocked"
+    ],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_2-1_C": {
+    "name": "Part Assembly",
+    "tier": 2,
+    "cost": {
+      "Desc_Cable_C": 200,
+      "Desc_IronRod_C": 200,
+      "Desc_IronScrew_C": 500,
+      "Desc_IronPlate_C": 300
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_2-1.Schematic_2-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_AssemblerMk1.Recipe_AssemblerMk1_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_CopperSheet.Recipe_CopperSheet_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_Rotor.Recipe_Rotor_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_ModularFrame.Recipe_ModularFrame_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_1.Recipe_SpaceElevatorPart_1_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_2-2_C": {
+    "name": "Obstacle Clearing",
+    "tier": 2,
+    "cost": {
+      "Desc_IronScrew_C": 500,
+      "Desc_Cable_C": 100,
+      "Desc_Cement_C": 100
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_2-2.Schematic_2-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_Chainsaw.Recipe_Chainsaw_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_Biofuel.Recipe_Biofuel_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_2-3_C": {
+    "name": "Jump Pads",
+    "tier": 2,
+    "cost": {
+      "Desc_Rotor_C": 50,
+      "Desc_IronPlate_C": 300,
+      "Desc_Cable_C": 150
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_2-3.Schematic_2-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_JumpPadAdjustable.Recipe_JumpPadAdjustable_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_UJellyLandingPad.Recipe_UJellyLandingPad_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_2-5_C": {
+    "name": "Resource Sink Bonus Program",
+    "tier": 2,
+    "cost": {
+      "Desc_Cement_C": 400,
+      "Desc_Wire_C": 500,
+      "Desc_IronRod_C": 200,
+      "Desc_IronPlate_C": 200
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_2-5.Schematic_2-5_C",
+      "/Game/FactoryGame/Schematics/Progression/CustomizerUnlock_ColourSwatches.CustomizerUnlock_ColourSwatches_C",
+      "/Game/FactoryGame/Schematics/Progression/CustomizerUnlock_PipelineSwatch.CustomizerUnlock_PipelineSwatch_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSink.Recipe_ResourceSink_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ResourceSinkShop.Recipe_ResourceSinkShop_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot0.Recipe_Swatch_Slot0_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot1.Recipe_Swatch_Slot1_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot2.Recipe_Swatch_Slot2_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot3.Recipe_Swatch_Slot3_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot4.Recipe_Swatch_Slot4_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot5.Recipe_Swatch_Slot5_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot6.Recipe_Swatch_Slot6_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot7.Recipe_Swatch_Slot7_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot8.Recipe_Swatch_Slot8_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot9.Recipe_Swatch_Slot9_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot10.Recipe_Swatch_Slot10_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot11.Recipe_Swatch_Slot11_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot12.Recipe_Swatch_Slot12_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot13.Recipe_Swatch_Slot13_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot14.Recipe_Swatch_Slot14_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot15.Recipe_Swatch_Slot15_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot16.Recipe_Swatch_Slot16_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot18.Recipe_Swatch_Slot18_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot19.Recipe_Swatch_Slot19_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot20.Recipe_Swatch_Slot20_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Custom.Recipe_Swatch_Custom_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_ProjectAssembly.Recipe_Swatch_ProjectAssembly_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot17.Recipe_Swatch_Slot17_C"
+    ],
+    "items": [
+      "/Game/FactoryGame/Resource/Parts/ResourceSinkCoupon/Desc_ResourceSinkCoupon.Desc_ResourceSinkCoupon_C"
+    ],
+    "flags": [
+      "mIsCustomizerUnlocked"
+    ],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_3-2_C": {
+    "name": "Logistics Mk.2",
+    "tier": 2,
+    "cost": {
+      "Desc_IronPlateReinforced_C": 50,
+      "Desc_Cement_C": 200,
+      "Desc_IronRod_C": 300,
+      "Desc_IronPlate_C": 300
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_3-2.Schematic_3-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk2.Recipe_ConveyorBeltMk2_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorPoleStackable.Recipe_ConveyorPoleStackable_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk2.Recipe_ConveyorLiftMk2_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_3-1_C": {
+    "name": "Coal Power",
+    "tier": 3,
+    "cost": {
+      "Desc_IronPlateReinforced_C": 150,
+      "Desc_Rotor_C": 50,
+      "Desc_Cable_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_3-1.Schematic_3-1_C",
+      "/Game/FactoryGame/Schematics/Progression/CustomizerUnlock_PipelineSwatch.CustomizerUnlock_PipelineSwatch_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorCoal.Recipe_GeneratorCoal_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_WaterPump.Recipe_WaterPump_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Pipeline.Recipe_Pipeline_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeSupport.Recipe_PipeSupport_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineJunction_Cross.Recipe_PipelineJunction_Cross_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineJunction_T.Recipe_PipelineJunction_T_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePump.Recipe_PipelinePump_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeStorageTank.Recipe_PipeStorageTank_C",
+      "/Game/FactoryGame/Buildable/-Shared/Customization/Swatches/Recipe_Swatch_Slot17.Recipe_Swatch_Slot17_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_3-3_C": {
+    "name": "Vehicular Transport",
+    "tier": 3,
+    "cost": {
+      "Desc_ModularFrame_C": 25,
+      "Desc_Rotor_C": 100,
+      "Desc_Cable_C": 200,
+      "Desc_IronPlate_C": 400
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_3-3.Schematic_3-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Vehicle/Recipe_Tractor.Recipe_Tractor_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_TruckStation.Recipe_TruckStation_C",
+      "/Game/FactoryGame/Buildable/Vehicle/Tractor/Recipe_VehiclePath_Tractor.Recipe_VehiclePath_Tractor_C",
+      "/Game/FactoryGame/Buildable/Vehicle/VehiclePath/Recipe_VehiclePath_Universal.Recipe_VehiclePath_Universal_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_3-4_C": {
+    "name": "Basic Steel Production",
+    "tier": 3,
+    "cost": {
+      "Desc_ModularFrame_C": 50,
+      "Desc_Rotor_C": 150,
+      "Desc_Cement_C": 500,
+      "Desc_Wire_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_3-4.Schematic_3-4_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_SmelterMk1.Recipe_SmelterMk1_C",
+      "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotSteel.Recipe_IngotSteel_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_SteelBeam.Recipe_SteelBeam_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_SteelPipe.Recipe_SteelPipe_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_2.Recipe_SpaceElevatorPart_2_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_4-2_C": {
+    "name": "Enhanced Asset Security",
+    "tier": 3,
+    "cost": {
+      "Desc_IronPlateReinforced_C": 100,
+      "Desc_IronRod_C": 600,
+      "Desc_Wire_C": 1500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_4-2.Schematic_4-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_XenoBasher.Recipe_XenoBasher_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 1
+  },
+  "Schematic_4-1_C": {
+    "name": "Advanced Steel Production",
+    "tier": 4,
+    "cost": {
+      "Desc_SteelPipe_C": 100,
+      "Desc_ModularFrame_C": 100,
+      "Desc_Rotor_C": 200,
+      "Desc_Cement_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_4-1.Schematic_4-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_MinerMk2.Recipe_MinerMk2_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_EncasedIndustrialBeam.Recipe_EncasedIndustrialBeam_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_Stator.Recipe_Stator_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_Motor.Recipe_Motor_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_3.Recipe_SpaceElevatorPart_3_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_4-3_C": {
+    "name": "Expanded Power Infrastructure",
+    "tier": 4,
+    "cost": {
+      "Desc_SteelPlateReinforced_C": 50,
+      "Desc_SteelPlate_C": 100,
+      "Desc_ModularFrame_C": 200,
+      "Desc_Wire_C": 2000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_4-3.Schematic_4-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerStorageMk1.Recipe_PowerStorageMk1_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerTower.Recipe_PowerTower_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PowerTowerPlatform.Recipe_PowerTowerPlatform_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_4-4_C": {
+    "name": "Hypertubes",
+    "tier": 4,
+    "cost": {
+      "Desc_SteelPlateReinforced_C": 50,
+      "Desc_SteelPipe_C": 300,
+      "Desc_CopperSheet_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_4-4.Schematic_4-4_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipe_PipeHyperStart.Recipe_PipeHyperStart_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeHyper.Recipe_PipeHyper_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeHyperSupport.Recipe_PipeHyperSupport_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_HyperPoleStackable.Recipe_HyperPoleStackable_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_HyperTubeJunction.Recipe_HyperTubeJunction_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_HyperTubeTJunction.Recipe_HyperTubeTJunction_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_4-5_C": {
+    "name": "FICSIT Blueprints",
+    "tier": 4,
+    "cost": {
+      "Desc_ModularFrame_C": 100,
+      "Desc_SteelPlate_C": 200,
+      "Desc_Cable_C": 500,
+      "Desc_Cement_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_4-5.Schematic_4-5_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_BlueprintDesigner.Recipe_BlueprintDesigner_C"
+    ],
+    "items": [],
+    "flags": [
+      "mIsBlueprintsUnlocked"
+    ],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_5-3_C": {
+    "name": "Logistics Mk.3",
+    "tier": 4,
+    "cost": {
+      "Desc_SteelPlate_C": 200,
+      "Desc_SteelPipe_C": 200,
+      "Desc_IronPlateReinforced_C": 400
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-3.Schematic_5-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_StorageContainerMk2.Recipe_StorageContainerMk2_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk3.Recipe_ConveyorBeltMk3_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk3.Recipe_ConveyorLiftMk3_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipeSupportStackable.Recipe_PipeSupportStackable_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_5-1_C": {
+    "name": "Oil Processing",
+    "tier": 5,
+    "cost": {
+      "Desc_Motor_C": 50,
+      "Desc_SteelPlateReinforced_C": 100,
+      "Desc_SteelPipe_C": 500,
+      "Desc_CopperSheet_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-1.Schematic_5-1_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-1-1.Schematic_5-1-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PetroleumCoke.Recipe_PetroleumCoke_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_CircuitBoard.Recipe_CircuitBoard_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualPlastic.Recipe_ResidualPlastic_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualRubber.Recipe_ResidualRubber_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_ResidualFuel.Recipe_ResidualFuel_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_OilPump.Recipe_OilPump_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_OilRefinery.Recipe_OilRefinery_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Valve.Recipe_Valve_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Plastic.Recipe_Plastic_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Rubber.Recipe_Rubber_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidFuel.Recipe_LiquidFuel_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_5-4_C": {
+    "name": "Fluid Packaging",
+    "tier": 5,
+    "cost": {
+      "Desc_Plastic_C": 200,
+      "Desc_SteelPlate_C": 400,
+      "Desc_CopperSheet_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-4.Schematic_5-4_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-4-1.Schematic_5-4-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Packager.Recipe_Packager_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_FluidCanister.Recipe_FluidCanister_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedWater.Recipe_PackagedWater_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedCrudeOil.Recipe_PackagedCrudeOil_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_Fuel.Recipe_Fuel_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedOilResidue.Recipe_PackagedOilResidue_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_PackagedBiofuel.Recipe_PackagedBiofuel_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_LiquidBiofuel.Recipe_LiquidBiofuel_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageWater.Recipe_UnpackageWater_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageOil.Recipe_UnpackageOil_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageFuel.Recipe_UnpackageFuel_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageOilResidue.Recipe_UnpackageOilResidue_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_UnpackageBioFuel.Recipe_UnpackageBioFuel_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_5-5_C": {
+    "name": "Petroleum Power",
+    "tier": 5,
+    "cost": {
+      "Desc_Motor_C": 100,
+      "Desc_SteelPlateReinforced_C": 100,
+      "Desc_Rubber_C": 200,
+      "Desc_Plastic_C": 200
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-5.Schematic_5-5_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-5-1.Schematic_5-5-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorFuel.Recipe_GeneratorFuel_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_IndustrialTank.Recipe_IndustrialTank_C",
+      "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotCaterium.Recipe_IngotCaterium_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_Quickwire.Recipe_Quickwire_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-1_C": {
+    "name": "Logistics Mk.4",
+    "tier": 5,
+    "cost": {
+      "Desc_Rubber_C": 200,
+      "Desc_SteelPlateReinforced_C": 300,
+      "Desc_ModularFrame_C": 400
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-1.Schematic_6-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk4.Recipe_ConveyorBeltMk4_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk4.Recipe_ConveyorLiftMk4_C",
+      "/Game/FactoryGame/Recipes/Vehicle/Recipe_Truck.Recipe_Truck_C",
+      "/Game/FactoryGame/Recipes/Vehicle/Recipe_FluidTruck.Recipe_FluidTruck_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_FluidTruckStation.Recipe_FluidTruckStation_C",
+      "/Game/FactoryGame/Buildable/Vehicle/Truck/Recipe_VehiclePath_Truck.Recipe_VehiclePath_Truck_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-2_C": {
+    "name": "Jetpack",
+    "tier": 5,
+    "cost": {
+      "Desc_Motor_C": 50,
+      "Desc_Cable_C": 1000,
+      "Desc_IronPlate_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-2.Schematic_6-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_JetPack.Recipe_JetPack_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_5-2_C": {
+    "name": "Industrial Manufacturing",
+    "tier": 6,
+    "cost": {
+      "Desc_Motor_C": 200,
+      "Desc_ModularFrame_C": 200,
+      "Desc_Plastic_C": 400,
+      "Desc_Cable_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_5-2.Schematic_5-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ManufacturerMk1.Recipe_ManufacturerMk1_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_Computer.Recipe_Computer_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_ModularFrameHeavy.Recipe_ModularFrameHeavy_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_4.Recipe_SpaceElevatorPart_4_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_5.Recipe_SpaceElevatorPart_5_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-3_C": {
+    "name": "Monorail Train Technology",
+    "tier": 6,
+    "cost": {
+      "Desc_Motor_C": 250,
+      "Desc_SteelPlateReinforced_C": 500,
+      "Desc_SteelPlate_C": 1000,
+      "Desc_SteelPipe_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-3.Schematic_6-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Vehicle/Train/Recipe_Locomotive.Recipe_Locomotive_C",
+      "/Game/FactoryGame/Recipes/Vehicle/Train/Recipe_FreightWagon.Recipe_FreightWagon_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_RailroadTrack.Recipe_RailroadTrack_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainStation.Recipe_TrainStation_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainDockingStation.Recipe_TrainDockingStation_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainDockingStationLiquid.Recipe_TrainDockingStationLiquid_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainPlatformEmpty.Recipe_TrainPlatformEmpty_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Station/Recipe_TrainPlatformEmpty_02.Recipe_TrainPlatformEmpty_02_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/EndStop/Recipe_RailroadEndStop.Recipe_RailroadEndStop_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-5_C": {
+    "name": "Pipeline Engineering Mk.2",
+    "tier": 6,
+    "cost": {
+      "Desc_ModularFrameHeavy_C": 50,
+      "Desc_Plastic_C": 1000,
+      "Desc_Rubber_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-5.Schematic_6-5_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelineMK2.Recipe_PipelineMK2_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PipelinePumpMK2.Recipe_PipelinePumpMK2_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-6_C": {
+    "name": "FICSIT Blueprints Mk.2",
+    "tier": 6,
+    "cost": {
+      "Desc_ModularFrameHeavy_C": 100,
+      "Desc_Computer_C": 100,
+      "Desc_Rubber_C": 400,
+      "Desc_Cement_C": 1500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-6.Schematic_6-6_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_BlueprintDesigner_Mk2.Recipe_BlueprintDesigner_Mk2_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_6-7_C": {
+    "name": "Railway Signalling",
+    "tier": 6,
+    "cost": {
+      "Desc_Computer_C": 50,
+      "Desc_SteelPipe_C": 400,
+      "Desc_CopperSheet_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_6-7.Schematic_6-7_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Buildable/Factory/Train/Signal/Recipe_RailroadBlockSignal.Recipe_RailroadBlockSignal_C",
+      "/Game/FactoryGame/Buildable/Factory/Train/Signal/Recipe_RailroadPathSignal.Recipe_RailroadPathSignal_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_7-1_C": {
+    "name": "Bauxite Refinement",
+    "tier": 7,
+    "cost": {
+      "Desc_Computer_C": 100,
+      "Desc_ModularFrameHeavy_C": 100,
+      "Desc_Motor_C": 250,
+      "Desc_Rubber_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-1.Schematic_7-1_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-1-1.Schematic_7-1-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_AluminaSolution.Recipe_AluminaSolution_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedAlumina.Recipe_PackagedAlumina_C",
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_AluminumScrap.Recipe_AluminumScrap_C",
+      "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotAluminum.Recipe_IngotAluminum_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_AluminumSheet.Recipe_AluminumSheet_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_AluminumCasing.Recipe_AluminumCasing_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageAlumina.Recipe_UnpackageAlumina_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_QuartzCrystal.Recipe_QuartzCrystal_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_CrystalOscillator.Recipe_CrystalOscillator_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_Silica.Recipe_Silica_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_7-2_C": {
+    "name": "Logistics Mk.5",
+    "tier": 7,
+    "cost": {
+      "Desc_AluminumPlate_C": 200,
+      "Desc_SteelPlateReinforced_C": 400,
+      "Desc_IronPlateReinforced_C": 600
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-2.Schematic_7-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk5.Recipe_ConveyorBeltMk5_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk5.Recipe_ConveyorLiftMk5_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_7-3_C": {
+    "name": "Hazmat Suit",
+    "tier": 7,
+    "cost": {
+      "Desc_Filter_C": 50,
+      "Desc_AluminumCasing_C": 100,
+      "Desc_HighSpeedWire_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-3.Schematic_7-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_HazmatSuit.Recipe_HazmatSuit_C",
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_FilterHazmat.Recipe_FilterHazmat_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_7-5_C": {
+    "name": "Control System Development",
+    "tier": 7,
+    "cost": {
+      "Desc_AluminumPlate_C": 200,
+      "Desc_AluminumCasing_C": 400,
+      "Desc_Computer_C": 200,
+      "Desc_Plastic_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-5.Schematic_7-5_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-4-1.Schematic_7-4-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/OilRefinery/Recipe_SulfuricAcid.Recipe_SulfuricAcid_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedSulfuricAcid.Recipe_PackagedSulfuricAcid_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_Battery.Recipe_Battery_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_RadioControlUnit.Recipe_RadioControlUnit_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_ComputerSuper.Recipe_ComputerSuper_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_7.Recipe_SpaceElevatorPart_7_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Blender.Recipe_Blender_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageSulfuricAcid.Recipe_UnpackageSulfuricAcid_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_AILimiter.Recipe_AILimiter_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_HighSpeedConnector.Recipe_HighSpeedConnector_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_8-3_C": {
+    "name": "Hoverpack",
+    "tier": 7,
+    "cost": {
+      "Desc_AluminumPlate_C": 100,
+      "Desc_ModularFrameHeavy_C": 100,
+      "Desc_Computer_C": 100,
+      "Desc_Motor_C": 250
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-3.Schematic_8-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Equipment/Recipe_Hoverpack.Recipe_Hoverpack_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 3,
+    "hands": 0
+  },
+  "Schematic_7-4_C": {
+    "name": "Aeronautical Engineering",
+    "tier": 8,
+    "cost": {
+      "Desc_ModularFrameLightweight_C": 50,
+      "Desc_AluminumPlate_C": 100,
+      "Desc_AluminumCasing_C": 200,
+      "Desc_Motor_C": 300
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_7-4.Schematic_7-4_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_DroneTransport.Recipe_DroneTransport_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_DroneStation.Recipe_DroneStation_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_8-1_C": {
+    "name": "Nuclear Power",
+    "tier": 8,
+    "cost": {
+      "Desc_ComputerSuper_C": 50,
+      "Desc_ModularFrameHeavy_C": 200,
+      "Desc_Cable_C": 1000,
+      "Desc_Cement_C": 2000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-1.Schematic_8-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_UraniumCell.Recipe_UraniumCell_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_ElectromagneticControlRod.Recipe_ElectromagneticControlRod_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_NuclearFuelRod.Recipe_NuclearFuelRod_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_GeneratorNuclear.Recipe_GeneratorNuclear_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_6.Recipe_SpaceElevatorPart_6_C"
+    ],
+    "items": [
+      "/Game/FactoryGame/Resource/Parts/NuclearWaste/Desc_NuclearWaste.Desc_NuclearWaste_C"
+    ],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_8-2_C": {
+    "name": "Advanced Aluminum Production",
+    "tier": 8,
+    "cost": {
+      "Desc_ModularFrameLightweight_C": 50,
+      "Desc_AluminumCasing_C": 200,
+      "Desc_AluminumPlate_C": 400,
+      "Desc_Wire_C": 3000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-2.Schematic_8-2_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-2-1.Schematic_8-2-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_FrackingSmasher.Recipe_FrackingSmasher_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_FrackingExtractor.Recipe_FrackingExtractor_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_GasTank.Recipe_GasTank_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedNitrogen.Recipe_PackagedNitrogen_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_HeatSink.Recipe_HeatSink_C",
+      "/Game/FactoryGame/Recipes/Blender/Recipe_CoolingSystem.Recipe_CoolingSystem_C",
+      "/Game/FactoryGame/Recipes/Blender/Recipe_FusedModularFrame.Recipe_FusedModularFrame_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageNitrogen.Recipe_UnpackageNitrogen_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_8-4_C": {
+    "name": "Leading-Edge Production",
+    "tier": 8,
+    "cost": {
+      "Desc_ModularFrameFused_C": 50,
+      "Desc_ComputerSuper_C": 100,
+      "Desc_SteelPipe_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-4.Schematic_8-4_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_MotorTurbo.Recipe_MotorTurbo_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_MinerMk3.Recipe_MinerMk3_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_8.Recipe_SpaceElevatorPart_8_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_8-5_C": {
+    "name": "Particle Enrichment",
+    "tier": 8,
+    "cost": {
+      "Desc_MotorLightweight_C": 50,
+      "Desc_ModularFrameFused_C": 100,
+      "Desc_CoolingSystem_C": 200,
+      "Desc_HighSpeedWire_C": 2500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-5.Schematic_8-5_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_8-5-1.Schematic_8-5-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Blender/Recipe_NitricAcid.Recipe_NitricAcid_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_PackagedNitricAcid.Recipe_PackagedNitricAcid_C",
+      "/Game/FactoryGame/Recipes/Blender/Recipe_NonFissileUranium.Recipe_NonFissileUranium_C",
+      "/Game/FactoryGame/Recipes/HadronCollider/Recipe_Plutonium.Recipe_Plutonium_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_PlutoniumCell.Recipe_PlutoniumCell_C",
+      "/Game/FactoryGame/Recipes/Manufacturer/Recipe_PlutoniumFuelRod.Recipe_PlutoniumFuelRod_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_HadronCollider.Recipe_HadronCollider_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_CopperDust.Recipe_CopperDust_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_PressureConversionCube.Recipe_PressureConversionCube_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_9.Recipe_SpaceElevatorPart_9_C",
+      "/Game/FactoryGame/Recipes/Packager/Recipe_UnpackageNitricAcid.Recipe_UnpackageNitricAcid_C"
+    ],
+    "items": [
+      "/Game/FactoryGame/Resource/Parts/NuclearWaste/Desc_PlutoniumWaste.Desc_PlutoniumWaste_C"
+    ],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_9-1_C": {
+    "name": "Matter Conversion",
+    "tier": 9,
+    "cost": {
+      "Desc_ModularFrameFused_C": 100,
+      "Desc_ModularFrameLightweight_C": 250,
+      "Desc_CoolingSystem_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-1.Schematic_9-1_C",
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-1-1.Schematic_9-1-1_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Converter.Recipe_Converter_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_Iron.Recipe_FicsiteIngot_Iron_C",
+      "/Game/FactoryGame/Recipes/Constructor/Recipe_FicsiteMesh.Recipe_FicsiteMesh_C",
+      "/Game/FactoryGame/Recipes/HadronCollider/Recipe_Diamond.Recipe_Diamond_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_TimeCrystal.Recipe_TimeCrystal_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_10.Recipe_SpaceElevatorPart_10_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Limestone_Sulfur.Recipe_Limestone_Sulfur_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Iron_Limestone.Recipe_Iron_Limestone_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Coal_Iron.Recipe_Coal_Iron_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Coal_Limestone.Recipe_Coal_Limestone_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Sulfur_Coal.Recipe_Sulfur_Coal_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Sulfur_Iron.Recipe_Sulfur_Iron_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Quartz_Bauxite.Recipe_Quartz_Bauxite_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Quartz_Coal.Recipe_Quartz_Coal_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Copper_Quartz.Recipe_Copper_Quartz_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Copper_Sulfur.Recipe_Copper_Sulfur_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Caterium_Copper.Recipe_Caterium_Copper_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Caterium_Quartz.Recipe_Caterium_Quartz_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Bauxite_Caterium.Recipe_Bauxite_Caterium_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Bauxite_Copper.Recipe_Bauxite_Copper_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Nitrogen_Bauxite.Recipe_Nitrogen_Bauxite_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Nitrogen_Caterium.Recipe_Nitrogen_Caterium_C",
+      "/Game/FactoryGame/Recipes/Converter/ResourceConversion/Recipe_Uranium_Bauxite.Recipe_Uranium_Bauxite_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_AL.Recipe_FicsiteIngot_AL_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_FicsiteIngot_CAT.Recipe_FicsiteIngot_CAT_C",
+      "/Game/FactoryGame/Recipes/Smelter/Recipe_IngotSAM.Recipe_IngotSAM_C",
+      "/Game/FactoryGame/Recipes/Assembler/Recipe_SAMFluctuator.Recipe_SAMFluctuator_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_9-2_C": {
+    "name": "Quantum Encoding",
+    "tier": 9,
+    "cost": {
+      "Desc_TimeCrystal_C": 50,
+      "Desc_FicsiteMesh_C": 100,
+      "Desc_MotorLightweight_C": 200,
+      "Desc_ComputerSuper_C": 400
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-2.Schematic_9-2_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_QuantumEncoder.Recipe_QuantumEncoder_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_QuantumEnergy.Recipe_QuantumEnergy_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_DarkEnergy.Recipe_DarkEnergy_C",
+      "/Game/FactoryGame/Recipes/HadronCollider/Recipe_DarkMatter.Recipe_DarkMatter_C",
+      "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_SuperpositionOscillator.Recipe_SuperpositionOscillator_C",
+      "/Game/FactoryGame/Recipes/QuantumEncoder/Recipe_TemporalProcessor.Recipe_TemporalProcessor_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_12.Recipe_SpaceElevatorPart_12_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_9-3_C": {
+    "name": "FICSIT Blueprints Mk.3",
+    "tier": 9,
+    "cost": {
+      "Desc_TemporalProcessor_C": 100,
+      "Desc_TimeCrystal_C": 250,
+      "Desc_FicsiteMesh_C": 500,
+      "Desc_ModularFrameFused_C": 500
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-3.Schematic_9-3_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_BlueprintDesigner_Mk3.Recipe_BlueprintDesigner_Mk3_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_9-4_C": {
+    "name": "Spatial Energy Regulation",
+    "tier": 9,
+    "cost": {
+      "Desc_QuantumOscillator_C": 100,
+      "Desc_MotorLightweight_C": 250,
+      "Desc_ModularFrameLightweight_C": 500,
+      "Desc_SAMFluctuator_C": 1000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-4.Schematic_9-4_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_Portal.Recipe_Portal_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_PortalSatellite.Recipe_PortalSatellite_C",
+      "/Game/FactoryGame/Recipes/HadronCollider/Recipe_SingularityCell.Recipe_SingularityCell_C",
+      "/Game/FactoryGame/Recipes/SpaceElevatorParts/Recipe_SpaceElevatorPart_11.Recipe_SpaceElevatorPart_11_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  },
+  "Schematic_9-5_C": {
+    "name": "Peak Efficiency",
+    "tier": 9,
+    "cost": {
+      "Desc_TimeCrystal_C": 250,
+      "Desc_FicsiteMesh_C": 250,
+      "Desc_AluminumPlate_C": 5000,
+      "Desc_IronPlate_C": 10000
+    },
+    "schematics": [
+      "/Game/FactoryGame/Schematics/Progression/Schematic_9-5.Schematic_9-5_C"
+    ],
+    "recipes": [
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorBeltMk6.Recipe_ConveyorBeltMk6_C",
+      "/Game/FactoryGame/Recipes/Buildings/Recipe_ConveyorLiftMk6.Recipe_ConveyorLiftMk6_C",
+      "/Game/FactoryGame/Recipes/Converter/Recipe_Ficsonium.Recipe_Ficsonium_C",
+      "/Game/FactoryGame/Recipes/HadronCollider/Recipe_FicsoniumFuelRod.Recipe_FicsoniumFuelRod_C"
+    ],
+    "items": [],
+    "flags": [],
+    "slots": 0,
+    "hands": 0
+  }
+}

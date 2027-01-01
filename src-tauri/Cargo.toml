@@ -1,0 +1,33 @@
+[package]
+name = "beltline"
+version = "0.1.0"
+description = "A planner and dashboard for Satisfactory"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+name = "beltline_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+flate2 = "1"
+percent-encoding = "2"
+uuid = { version = "1", features = ["v4"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
+
+# Reading a big save would take a second without this.
+[profile.dev]
+opt-level = 2

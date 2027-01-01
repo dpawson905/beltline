@@ -1,0 +1,17 @@
+dist
+node_modules
+src/core/catalog.json
+src/core/inventory.json
+src/core/milestones.json
+src/core/thumbnails.json
+scripts/blueprint-data.json
+.beltline
+exports
+tools/**/bin
+tools/**/obj
+package-lock.json
+playwright-report
+test-results
+src-tauri/target
+src-tauri/gen
+src-tauri/icons

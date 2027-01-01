@@ -1,0 +1,62 @@
+{
+  "name": "beltline",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "preview": "vite preview --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit && vitest run",
+    "test:rust": "cargo build --manifest-path src-tauri/Cargo.toml --example check && BELTLINE_RUST=src-tauri/target/debug/examples/check vitest run tests/rust.test.ts",
+    "test": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "catalog": "node scripts/catalog.mjs",
+    "thumbnails": "node --import tsx scripts/thumbnails.mjs",
+    "mcp": "node mcp.mjs",
+    "agent": "node scripts/agent.mjs",
+    "mcp:smoke": "node --import tsx scripts/mcp-smoke.ts",
+    "examples": "node --import tsx scripts/examples.tsx",
+    "examples:print": "node --import tsx scripts/examples.tsx --print",
+    "desktop": "tauri dev",
+    "desktop:build": "tauri build",
+    "assets": "node scripts/assets.mjs",
+    "map": "node --import tsx scripts/detail-map.ts",
+    "assets:reader": "node scripts/assets.mjs --reader"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "^3.1.5",
+    "@etothepii/satisfactory-file-parser": "^4.1.2",
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource/barlow-condensed": "^6.0.2",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@tauri-apps/api": "^2.13.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "satisfactory-blueprints": "https://codeload.github.com/ftovaro/satisfactory-blueprints/tar.gz/167244b9a7e2b02d22dc7c62ad9da3c86e172292",
+    "three": "^0.188.0",
+    "tsx": "^4.23.18",
+    "yalps": "^0.6.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@playwright/test": "^1.66.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

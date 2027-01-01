@@ -1,0 +1,669 @@
+@media (max-height: 885px) and (min-width: 761px) {
+  .sidebar {
+    padding-top: 1rem;
+    padding-bottom: 0.83rem;
+  }
+  .sidebar-heading {
+    margin-bottom: 0.64rem;
+  }
+  .summary-row.equipment {
+    min-height: 4.25rem;
+  }
+  .summary-row.equipment .picture {
+    height: 4.03rem;
+  }
+  .planner-sidebar .plan-section {
+    padding-top: 0.83rem;
+    margin-top: 0.83rem;
+  }
+  .planner-sidebar .power {
+    padding-top: 0.65rem;
+    min-height: 3.35rem;
+    margin-top: 0.38rem;
+  }
+}
+@media (max-height: 694px) and (min-width: 761px) {
+  :root {
+    --top-gap: 1rem;
+    --tool-gap: 0.85rem;
+  }
+  .planner-sidebar .summary-row,
+  .summary-row.equipment {
+    min-height: 3.16rem;
+  }
+  .planner-sidebar .summary-row.equipment .picture {
+    height: 3.19rem;
+    width: 3.64rem;
+  }
+  .planner-sidebar .summary-row.equipment:before {
+    left: 4.3rem;
+  }
+  .planner-sidebar .plan-section {
+    padding-top: 0.62rem;
+    margin-top: 0.67rem;
+  }
+  .planner-sidebar .plan-section h2 {
+    margin-bottom: 0.21rem;
+  }
+  .planner-sidebar .input-group + .input-group {
+    margin-top: 0.65rem;
+  }
+  .planner-sidebar .input-group > label {
+    margin-bottom: 0.31rem;
+  }
+}
+@media (max-width: 1140px) {
+  :root {
+    --pad: 1rem;
+    --gap: 0.85rem;
+    --panel-pad: 1.14rem;
+  }
+  .brand-area {
+    gap: 0.64rem;
+  }
+  .brand-area .divider,
+  .actions .divider {
+    margin: 0 0.2rem;
+  }
+  .actions {
+    gap: 0.18rem;
+  }
+  .export-box {
+    margin-left: 0.53rem;
+  }
+  .view-tabs button {
+    padding: 0 1.18rem;
+  }
+  .monitor-data .search {
+    width: 13.4rem;
+  }
+  .doc-heading .row {
+    flex-wrap: wrap;
+  }
+  .monitor-row,
+  .inventory-row,
+  .train-row {
+    gap: 0.69rem;
+  }
+  :is(.inventory-row, .monitor-row) .row {
+    gap: 0.69rem;
+  }
+}
+@media (max-width: 970px) and (min-width: 761px) {
+  :root {
+    --side: 19.5rem;
+    --pad: 0.82rem;
+    --panel-pad: 0.91rem;
+    --top-gap: 1.2rem;
+  }
+  .export-button span,
+  .brand-area > .divider {
+    display: none;
+  }
+  .brand {
+    font-size: 1.63rem;
+  }
+  .brand img {
+    height: 2.05rem;
+    width: 2.05rem;
+  }
+  .project-menu {
+    font-size: 1.06rem;
+    gap: 0.12rem;
+  }
+  .export-button {
+    padding: 0 0.75rem;
+  }
+  .view-tabs {
+    left: calc(var(--inset) + 12rem);
+  }
+  .view-tabs button {
+    font-size: 1rem;
+    padding: 0 0.77rem;
+    gap: 0.52rem;
+  }
+  .viewer-toolbar:not(.compact) {
+    left: calc(50% + var(--inset) / 2);
+  }
+  .viewer-toolbar .icon-button {
+    width: 2.5rem;
+  }
+  .axis {
+    right: 1rem;
+    bottom: 4.9rem;
+    width: 4rem;
+    height: 4rem;
+  }
+  .product.field {
+    padding: 0 0.5rem;
+    gap: 0.38rem;
+    font-size: 1.02rem;
+  }
+  .picture.product {
+    width: 2.65rem;
+  }
+  .doc-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .document {
+    padding: 1.1rem;
+  }
+  .monitor-data .doc-heading .row {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .monitor-row,
+  .inventory-row,
+  .train-row {
+    gap: 0.66rem;
+    padding-left: 0.12rem;
+    padding-right: 0.12rem;
+    font-size: 0.94rem;
+  }
+  .monitor-row {
+    grid-template-columns: 1fr 1fr 17% 24%;
+  }
+  .inventory-row {
+    grid-template-columns: 1fr 1fr 35%;
+  }
+  :is(.inventory-row, .monitor-row) > svg.lucide,
+  :is(.inventory-row, .monitor-row) .picture {
+    display: none;
+  }
+  .x-labels span:nth-child(even):not(:last-child) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    font-size: 14px;
+    --pad: 0.76rem;
+    --top-gap: 0.91rem;
+    --tool-gap: 1rem;
+    --header: 3.59rem;
+    --panel-pad: 1rem;
+    --gap: 0.53rem;
+    --inset: 0px;
+    --board-bottom: 12.9rem;
+  }
+  .topbar {
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr auto;
+    padding: 0 0.79rem;
+  }
+  .brand {
+    font-size: 1.46rem;
+    gap: 0.32rem;
+  }
+  .brand img {
+    height: 1.91rem;
+    width: 1.91rem;
+  }
+  .brand-area {
+    gap: 0.38rem;
+  }
+  .project-menu {
+    font-size: 1rem;
+    max-width: 36vw;
+    padding: 0.45rem 0.19rem;
+    gap: 0.29rem;
+  }
+  .project-menu svg.lucide {
+    width: 0.92rem;
+  }
+  .actions {
+    gap: 0.16rem;
+  }
+  .topbar .divider,
+  .export-button span {
+    display: none;
+  }
+  .actions .icon-button {
+    width: 2.19rem;
+  }
+  .actions .icon-button svg {
+    width: 1.34rem;
+  }
+  .export-button {
+    min-height: 2.33rem;
+    padding: 0.12rem 0.71rem;
+  }
+  .export-box {
+    margin-left: 0.31rem;
+  }
+  .view-tabs {
+    height: 3rem;
+    top: var(--top-gap);
+    left: var(--pad);
+    transform: none;
+  }
+  .view-tabs button {
+    font-size: 0.95rem;
+    padding: 0 0.69rem;
+    gap: 0.39rem;
+  }
+  .view-tabs svg.lucide {
+    width: 1.23rem;
+    height: 1.23rem;
+  }
+  .signal {
+    width: 0.7rem;
+    height: 0.7rem;
+  }
+  .sidebar,
+  .sidebar.expanded {
+    left: var(--pad);
+    top: auto;
+    bottom: var(--pad);
+    width: calc(100% - 2 * var(--pad));
+    padding-top: 0.68rem;
+  }
+  .sidebar:not(.expanded) .panel-details {
+    display: none;
+  }
+  .sidebar .panel-toggle {
+    display: inline-flex;
+  }
+  .sidebar.expanded {
+    max-height: calc(100% - 2 * var(--pad));
+  }
+  .side-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim, #2933464d);
+    display: block;
+    z-index: 4;
+  }
+  .sidebar-heading,
+  :is(.live, .explorer) .sidebar-heading {
+    margin-bottom: 0.54rem;
+  }
+  .sidebar-heading h1 {
+    font-size: 1.33rem;
+  }
+  .sidebar-heading .icon-button {
+    width: 2.53rem;
+  }
+  .sidebar-heading .icon-button svg {
+    width: 1.46rem;
+  }
+  .sidebar .heading-actions {
+    gap: 0.18rem;
+  }
+  .sidebar:not(.expanded) .plan-inputs {
+    display: grid;
+    gap: 0.62rem;
+    grid-template-columns: minmax(0, 1fr) 38%;
+  }
+  .sidebar:not(.expanded) .input-group + .input-group {
+    margin-top: 0;
+  }
+  .sidebar:not(.expanded) .input-group > label {
+    font-size: 0.93rem;
+    margin-bottom: 0.36rem;
+  }
+  .sidebar:not(.expanded) .product.field {
+    font-size: 0.95rem;
+    padding: 0 0.39rem;
+    height: 3rem;
+    gap: 0.28rem;
+  }
+  .sidebar:not(.expanded) .product.field svg.lucide {
+    width: 1rem;
+  }
+  .sidebar:not(.expanded) .picture.product {
+    width: 2rem;
+    height: 2rem;
+  }
+  .sidebar:not(.expanded) .stepper {
+    height: 3rem;
+  }
+  .sidebar:not(.expanded) .stepper .icon-button {
+    width: 2.16rem;
+  }
+  .sidebar:not(.expanded) .stepper .amount {
+    gap: 0.12rem;
+    flex-direction: column;
+    line-height: 1.13;
+  }
+  .sidebar:not(.expanded) .stepper .amount input {
+    font-size: 1.25rem;
+    max-width: 100%;
+  }
+  .sidebar:not(.expanded) .stepper .amount span {
+    font-size: 0.79rem;
+  }
+  .viewer-toolbar {
+    left: 50%;
+    min-width: 0;
+    max-width: calc(100% - 1.2rem);
+    gap: 0.07rem;
+    min-height: 3rem;
+    padding: 0.2rem 0.44rem;
+  }
+  .viewer-toolbar .icon-button {
+    width: clamp(2rem, 9vw, 2.7rem);
+  }
+  .viewer-toolbar .divider {
+    margin: 0 0.22rem;
+  }
+  .zoom-label {
+    font-size: 0.95rem;
+    min-width: 2.82rem;
+  }
+  .viewer-toolbar svg.lucide {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .axis {
+    width: 4.12rem;
+    height: 4.12rem;
+    right: 0.6rem;
+    bottom: calc(var(--board-bottom) + 4.12rem);
+  }
+  .grouped-info {
+    bottom: calc(var(--board-bottom) + 4.71rem);
+    font-size: 0.8rem;
+  }
+  .pan-zoom {
+    left: 0.4rem;
+    right: 0.4rem;
+    top: 4.2rem;
+    bottom: calc(var(--board-bottom) + 4rem);
+  }
+  .document {
+    left: var(--pad);
+    bottom: calc(var(--board-bottom) + 0.4rem);
+    padding: 0.98rem;
+  }
+  .doc-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.76rem;
+    padding-bottom: 0.86rem;
+    margin-bottom: 0.89rem;
+  }
+  .doc-heading .button {
+    min-height: 2.3rem;
+    padding: 0.4rem 0.76rem;
+  }
+  .doc-heading .row,
+  .doc-heading .search {
+    flex: 1;
+    min-width: 11rem;
+  }
+  .build-sheet,
+  .inventory-sheet {
+    top: 4.76rem;
+  }
+  .task {
+    gap: 0.13rem;
+  }
+  .task .check-row {
+    font-size: 0.88rem;
+    padding: 0.43rem 0.06rem;
+    gap: 0.49rem;
+  }
+  .task .picture {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+  .task strong {
+    font-size: 0.95rem;
+  }
+  .task small {
+    font-size: 0.81rem;
+  }
+  .task .icon-button {
+    width: 1.76rem;
+  }
+  .build-sheet h3 {
+    font-size: 1.03rem;
+  }
+  .explorer {
+    --board-bottom: 8.43rem;
+  }
+  .explorer .view-tabs {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .explorer .sidebar:not(.expanded) .panel-preview .error,
+  .live .sidebar:not(.expanded) .error {
+    margin-bottom: 0;
+  }
+  .inventory-sheet .doc-heading .search {
+    min-width: 11rem;
+  }
+  .live {
+    --board-bottom: 9.47rem;
+  }
+  .live .sidebar:not(.expanded) .live-preview {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.86rem;
+  }
+  .live .sidebar:not(.expanded) .live-preview .field {
+    margin-bottom: 0;
+    margin-top: 0.37rem;
+    min-height: 2.65rem;
+  }
+  .live .sidebar:not(.expanded) .live-preview .button {
+    width: auto;
+    min-height: 2.65rem;
+  }
+  .live .sidebar:not(.expanded) .live-preview label {
+    font-size: 0.92rem;
+    flex: auto;
+    min-width: 0;
+  }
+  .live .sidebar .status {
+    margin-right: 0.54rem;
+  }
+  .chart {
+    margin: 1.34rem 0 2.69rem;
+    font-size: 0.77rem;
+    height: 15dvh;
+    gap: 0.33rem;
+  }
+  .x-labels span:nth-child(2),
+  .x-labels span:nth-child(5) {
+    display: none;
+  }
+  .monitor-data > .row h3 {
+    font-size: 1.1rem;
+  }
+  .monitor-data h2 {
+    font-size: 1.16rem;
+  }
+  .monitor-row,
+  .inventory-row,
+  .train-row {
+    font-size: 0.91rem;
+    gap: 0.43rem;
+    padding: 0.65rem 0.1rem;
+  }
+  .monitor-row {
+    grid-template-columns: 1fr 0.94fr 22%;
+  }
+  .train-row {
+    grid-template-columns: 1fr 1.31fr 15% 23%;
+  }
+  .inventory-row {
+    grid-template-columns: 1fr 0.89fr 35%;
+  }
+  :is(.monitor-row, .inventory-row) > svg.lucide,
+  .monitor-row > span:nth-child(3) {
+    display: none;
+  }
+  :is(.monitor-row, .inventory-row) .row {
+    gap: 0.36rem;
+  }
+  :is(.monitor-row, .inventory-row) .picture {
+    width: 2.3rem;
+    height: 2.2rem;
+  }
+  .monitor-row .status {
+    gap: 0.3rem;
+  }
+  .monitor-row .signal {
+    width: 0.57rem;
+    height: 0.57rem;
+  }
+  .trace-note {
+    font-size: 0.89rem;
+    bottom: calc(var(--board-bottom) + 4.6rem);
+  }
+  .config-tabs button {
+    font-size: 0.95rem;
+    padding: 0.52rem 0.46rem;
+  }
+  .modal-body,
+  .dialog-title,
+  .dialog-actions {
+    padding: 1.04rem;
+  }
+}
+@media (max-width: 505px) {
+  .view-tabs:not(.explorer .view-tabs) button {
+    padding: 0 0.66rem;
+  }
+  .view-tabs:not(.explorer .view-tabs) svg.lucide {
+    display: none;
+  }
+  .viewer-toolbar:not(.compact) {
+    width: max-content;
+  }
+  .viewer-toolbar .divider {
+    margin: 0 0.22rem;
+  }
+  .monitor-row,
+  .inventory-row {
+    font-size: 0.88rem;
+  }
+  :is(.monitor-row, .inventory-row) .picture {
+    display: none;
+  }
+  .task .picture {
+    display: none;
+  }
+  .dialog-actions {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .dialog-actions .button {
+    padding: 0.53rem 0.75rem;
+  }
+}
+@media (max-width: 382px) {
+  :root {
+    font-size: 13px;
+  }
+  .topbar {
+    padding: 0 0.66rem;
+  }
+  .actions .icon-button {
+    width: 1.97rem;
+  }
+  .brand {
+    font-size: 1.33rem;
+  }
+  .brand img {
+    width: 1.66rem;
+    height: 1.66rem;
+  }
+  .sidebar:not(.expanded) .picture.product {
+    display: none;
+  }
+  .view-tabs:not(.explorer .view-tabs) button {
+    padding: 0 0.53rem;
+  }
+  .config-tabs button .lucide {
+    display: none;
+  }
+  .viewer-toolbar .divider {
+    margin: 0 0.11rem;
+  }
+  .dialog-actions {
+    padding: 0.89rem;
+  }
+}
+@media (max-height: 570px) and (max-width: 760px) {
+  :root {
+    font-size: 12px;
+    --header: 3rem;
+    --tool-gap: 0.52rem;
+    --top-gap: 0.53rem;
+  }
+  .topbar {
+    grid-template-rows: 1fr;
+  }
+  .workspace {
+    --board-bottom: 4.46rem;
+  }
+  .sidebar:not(.expanded) {
+    padding: 0.41rem 1rem;
+  }
+  .sidebar:not(.expanded) .sidebar-heading {
+    margin: 0;
+  }
+  .sidebar:not(.expanded) .panel-preview,
+  .axis {
+    display: none;
+  }
+  .view-tabs {
+    height: 2.67rem;
+  }
+  .document {
+    top: 3.8rem;
+  }
+  .live .document {
+    top: 0.6rem;
+  }
+}
+@media print {
+  html,
+  body,
+  #root,
+  main,
+  .workspace,
+  .document {
+    position: static;
+    display: block;
+    background: none;
+    overflow: visible;
+    height: auto;
+    width: auto;
+  }
+  .sidebar,
+  .topbar,
+  .tabs,
+  .document .button,
+  .task .icon-button,
+  .toast {
+    display: none;
+  }
+  .document {
+    box-shadow: none;
+    border: 0;
+    padding: 0;
+  }
+  .task,
+  .metric {
+    break-inside: avoid;
+  }
+  .notes textarea {
+    height: 9rem;
+  }
+}
+
+/* The design tools and the plan name need the room more than the name of the app. */
+@media (max-width: 760px) {
+  .brand-area:has(.design-tools) {
+    gap: 0.3rem;
+  }
+  .brand-area:has(.design-tools) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
