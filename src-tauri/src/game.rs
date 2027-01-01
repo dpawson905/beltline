@@ -31,6 +31,7 @@ const PLAYERS: &str = "list_players";
 const GIVE: &str = "give_player";
 const ROAD: &str = "build_road";
 const ROADS: &str = "list_roads";
+const PLANTS: &str = "clear_plants";
 const OURS: &str = "BeltlineLink";
 const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
@@ -151,7 +152,7 @@ fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
     match tool {
         DISMANTLE => exact(input),
         REMOVE_FLOOR | CLOCK => ours && exact(input),
-        SHARDS | PLAYERS | GIVE | ROAD | ROADS => ours,
+        SHARDS | PLAYERS | GIVE | ROAD | ROADS | PLANTS => ours,
         _ => ALLOWED.contains(&tool),
     }
 }

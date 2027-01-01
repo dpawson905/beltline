@@ -30,6 +30,7 @@ import {
   workForCurve,
   type Road,
 } from '../builder/curve'
+import { areasOf, type Plants } from '../builder/plants'
 import { call } from './rust'
 
 type Answer = Record<string, unknown> & { error?: string; reasons?: string }
@@ -62,9 +63,27 @@ async function patiently(step: Step) {
 type Made = Spot & { type: string; floor?: boolean }
 export type Progress = { done: number; of: number; label: string }
 export type Outcome = { made: Made[]; byHand: string[]; missed: number; stopped?: string; own: boolean }
-export type Found = { work: Work; slope: number; own: boolean; shards?: Shards; note?: string }
+export type Found = {
+  work: Work
+  slope: number
+  own: boolean
+  shards?: Shards
+  note?: string
+  plants?: Plants
+}
 // Only our own mod can set clock speeds.
 export type Shards = { have: number; unlocked: boolean }
+// Older versions of our mod can't do this, which is no reason to stop.
+const plantsIn = async (work: Work, own: boolean) => {
+  const areas = own ? areasOf(work) : []
+  if (!areas.length) return
+  try {
+    const p = (await ask('clear_plants', { areas, dry_run: true })) as unknown as Plants
+    return p.trees + p.others ? p : undefined
+  } catch {
+    return
+  }
+}
 export const ownMod = () => call<boolean>('own_mod')
 
 // Looks at the ground in front of the player without changing anything.
@@ -101,7 +120,7 @@ export async function survey(b: Board): Promise<Found & { site: Site }> {
       await ask(s.tool, { ...s.input, dry_run: true })
   const shards =
     own && work.speeds.length ? ((await ask('get_power_shards')) as unknown as Shards) : undefined
-  return { site, work, slope: top - low, own, shards }
+  return { site, work, slope: top - low, own, shards, plants: await plantsIn(work, own) }
 }
 
 // The same for something drawn on the map.
@@ -198,6 +217,7 @@ export async function surveyDrawing(d: Drawing, tell: (p: Progress) => void): Pr
     slope: d.kind === 'platform' || d.level ? top - low : 0,
     own,
     note: joins(d, plan, tops),
+    plants: await plantsIn(work, own),
   }
 }
 
@@ -243,8 +263,13 @@ export async function buildInGame(
   tell: (p: Progress) => void,
   signal: AbortSignal,
   setSpeeds = false,
+  clear = false,
 ) {
   const own = await ownMod()
+  if (clear) {
+    tell({ done: 0, of: work.steps.length, label: 'Clearing the plants' })
+    await ask('clear_plants', { areas: areasOf(work) })
+  }
   const made: Made[] = [],
     missed: string[] = []
   let stopped: string | undefined

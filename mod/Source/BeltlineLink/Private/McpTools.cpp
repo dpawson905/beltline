@@ -35,6 +35,10 @@
 #include "Resources/FGResourceDescriptor.h"
 #include "Resources/FGResourceNode.h"
 #include "Resources/FGPowerShardDescriptor.h"
+#include "FGFoliageRemovalSubsystem.h"
+#include "FGFoliageResourceUserData.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "FGUnlockSubsystem.h"
 #include "Buildables/FGBuildableResourceExtractorBase.h"
 #include "FGBuildableSubsystem.h" // FNetConstructionID lives here
@@ -49,6 +53,8 @@
 #include "Hologram/FGHologram.h"
 #include "Hologram/FGBuildableHologram.h"
 #include "Hologram/FGSplineHologram.h"
+#include "Hologram/FGBeamHologram.h"
+#include "FGBuildableBeam.h"
 #include "Hologram/FGWireHologram.h"
 #include "Hologram/FGResourceExtractorHologram.h"
 #include "FGConstructDisqualifier.h"
@@ -515,6 +521,24 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	// What a plant gives: leaves, wood, mycelia or petals. Nothing for rocks and other foliage.
+	const UFGFoliageResourceUserData* PlantData(const UHierarchicalInstancedStaticMeshComponent* Plants)
+	{
+		UStaticMesh* Mesh = Plants ? Plants->GetStaticMesh().Get() : nullptr;
+		const UFGFoliageResourceUserData* Data = Mesh ? Mesh->GetAssetUserData<UFGFoliageResourceUserData>() : nullptr;
+		if (!Data) return nullptr;
+		for (const FItemDropWithChance& Item : Data->GetPickupItems())
+		{
+			if (!Item.Drop.ItemClass) continue;
+			const FString Name = Item.Drop.ItemClass->GetName();
+			for (const TCHAR* Bio : {TEXT("Leaves"), TEXT("Wood"), TEXT("Mycelia"), TEXT("Petal")})
+			{
+				if (Name.Contains(Bio)) return Data;
+			}
+		}
+		return nullptr;
+	}
+
 	FMcpToolResult ToolGroundZ(const TSharedPtr<FJsonObject>& Args)
 	{
 		double X = 0, Y = 0;
@@ -534,7 +558,14 @@ namespace
 			const FVector Start(X * 100.0, Y * 100.0, 50000.0);
 			const FVector End(X * 100.0, Y * 100.0, -50000.0);
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(McpGroundZ), false);
-			if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Q))
+			bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Q);
+			// The top of a tree is not the ground.
+			for (int32 i = 0; i < 30 && bHit && PlantData(Cast<UHierarchicalInstancedStaticMeshComponent>(Hit.GetComponent())); ++i)
+			{
+				Q.AddIgnoredComponent(Hit.GetComponent());
+				bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Q);
+			}
+			if (bHit)
 			{
 				Result = FString::Printf(TEXT("{\"groundZ_m\":%.2f}"), Hit.ImpactPoint.Z / 100.0);
 			}
@@ -2037,6 +2068,171 @@ namespace
 			{
 				Result = Result.Left(Result.Len() - 1) + FString::Printf(TEXT(",\"product\":\"%s\",\"from\":%s,\"to\":%s%s}"), *ProductName, *AInfo, BInfo.IsEmpty() ? TEXT("null") : *BInfo, ModeNote.IsEmpty() ? TEXT("") : *FString::Printf(TEXT(",\"mode\":\"%s\""), *ModeNote));
 			}
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
+	// Clear the plants that stand in some places, the way a chainsaw does, and keep what they give.
+	// areas: [{x,y,low,high,half}], squares of half meters to each side, between two heights.
+	FMcpToolResult ToolClearPlants(const TSharedPtr<FJsonObject>& Args)
+	{
+		bool bDry = false;
+		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		TArray<FBox> Areas;
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		if (Args->TryGetArrayField(TEXT("areas"), List))
+		{
+			for (const TSharedPtr<FJsonValue>& V : *List)
+			{
+				const TSharedPtr<FJsonObject>* O = nullptr;
+				double X = 0, Y = 0, Low = 0, High = 0, Half = 4;
+				if (!V->TryGetObject(O) || !(*O)->TryGetNumberField(TEXT("x"), X) || !(*O)->TryGetNumberField(TEXT("y"), Y) ||
+					!(*O)->TryGetNumberField(TEXT("low"), Low) || !(*O)->TryGetNumberField(TEXT("high"), High) || High < Low) continue;
+				(*O)->TryGetNumberField(TEXT("half"), Half);
+				Half = FMath::Clamp(Half, 0.5, 20.0);
+				Areas.Add(FBox(FVector(X - Half, Y - Half, Low) * 100, FVector(X + Half, Y + Half, High) * 100));
+			}
+		}
+		if (Areas.IsEmpty() || Areas.Num() > 1000)
+		{
+			return {true, TEXT("{\"error\":\"argument areas (1 to 1000) required\"}")};
+		}
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, bDry, &Areas, &Result]()
+		{
+			AFGFoliageRemovalSubsystem* Plants = AFGFoliageRemovalSubsystem::Get(World);
+			if (!Plants || World->GetNetMode() == NM_Client)
+			{
+				Result = TEXT("{\"error\":\"Only the host of this world can clear plants.\"}");
+				return;
+			}
+			TMap<UHierarchicalInstancedStaticMeshComponent*, TSet<int32>> Found;
+			for (const FBox& Area : Areas)
+			{
+				// Large trees reach into an area from further away.
+				TMap<UHierarchicalInstancedStaticMeshComponent*, TArray<int32>> Near;
+				Plants->GetFoliageWithinRadius(Area.GetCenter(), Area.GetExtent().Size() + 2500, Near);
+				for (const auto& [Group, Ids] : Near)
+				{
+					if (!PlantData(Group) || !AFGFoliageRemovalSubsystem::IsRemovable(Plants->GetFoliageType(Group))) continue;
+					const FBox Shape = Group->GetStaticMesh()->GetBoundingBox();
+					for (const int32 Id : Ids)
+					{
+						FTransform At;
+						if (!Group->GetInstanceTransform(Id, At, true)) continue;
+						// The outer leaves may overlap a little.
+						FBox Plant = Shape.TransformBy(At);
+						const FVector Trim = Plant.GetExtent() * FVector(0.3, 0.3, 0);
+						if (Plant.ExpandBy(-Trim).Intersect(Area)) Found.FindOrAdd(Group).Add(Id);
+					}
+				}
+			}
+			APlayerController* PC = World->GetFirstPlayerController();
+			UFGInventoryComponent* Inv = PlayerInventory(World);
+			int32 Trees = 0, Others = 0, Left = 0;
+			TMap<FString, int32> Kept;
+			for (const auto& [Group, Ids] : Found)
+			{
+				const UFGFoliageResourceUserData* Data = PlantData(Group);
+				const int32 Count = Ids.Num();
+				if (!bDry && !Plants->RemoveFoliageInstances(PC, Group, Ids.Array()))
+				{
+					Left += Count;
+					continue;
+				}
+				(Data->GetEffectCategory() == PET_Tree ? Trees : Others) += Count;
+				if (bDry || !Inv) continue;
+				for (const FItemDropWithChance& Item : Data->GetPickupItems())
+				{
+					int32 Gain = 0;
+					for (int32 i = 0; i < Count; ++i)
+					{
+						const uint32 Seed = FMath::Rand();
+						if (Item.ShouldDrop(Seed)) Gain += Item.Drop.GetRandomItemAmount(Seed);
+					}
+					if (!Gain || !Item.Drop.ItemClass) continue;
+					// Keep some room in the inventory, because building needs it too.
+					const int32 Size = UFGItemDescriptor::GetStackSize(Item.Drop.ItemClass);
+					while (Gain > 0)
+					{
+						int32 Free = 0;
+						for (int32 i = 0; i < Inv->GetSizeLinear(); ++i) Free += Inv->IsIndexEmpty(i) ? 1 : 0;
+						if (Free <= 5) break;
+						const int32 Added = Inv->AddStack(FInventoryStack(FMath::Min(Gain, Size), Item.Drop.ItemClass), true);
+						if (Added <= 0) break;
+						Gain -= Added;
+						Kept.FindOrAdd(UFGItemDescriptor::GetItemName(Item.Drop.ItemClass).ToString()) += Added;
+					}
+				}
+			}
+			FString Items;
+			for (const auto& [Name, Count] : Kept)
+			{
+				Items += FString::Printf(TEXT("%s{\"item\":\"%s\",\"count\":%d}"), Items.IsEmpty() ? TEXT("") : TEXT(","), *Name, Count);
+			}
+			Result = FString::Printf(TEXT("{\"trees\":%d,\"others\":%d,\"left\":%d,\"kept\":[%s]}"), Trees, Others, Left, *Items);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
+	// Build a beam or column from one place to another: query, from {x,y,z}, to {x,y,z}.
+	FMcpToolResult ToolBuildBeam(const TSharedPtr<FJsonObject>& Args)
+	{
+		FString Query;
+		FVector Ends[2] = {FVector::ZeroVector, FVector::ZeroVector};
+		bool bOk = Args->TryGetStringField(TEXT("query"), Query) && !Query.IsEmpty(), bDry = false;
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const TSharedPtr<FJsonObject>* O = nullptr;
+			bOk = bOk && Args->TryGetObjectField(i ? TEXT("to") : TEXT("from"), O) && (*O)->TryGetNumberField(TEXT("x"), Ends[i].X) &&
+				(*O)->TryGetNumberField(TEXT("y"), Ends[i].Y) && (*O)->TryGetNumberField(TEXT("z"), Ends[i].Z);
+			Ends[i] *= 100;
+		}
+		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		const FVector Way = Ends[1] - Ends[0];
+		if (!bOk || Way.Size() < 50)
+		{
+			return {true, TEXT("{\"error\":\"arguments query, from {x,y,z} and to {x,y,z} (meters, at least 0.5 apart) required\"}")};
+		}
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, &Query, &Ends, &Way, bDry, &Result]()
+		{
+			TSubclassOf<UFGRecipe> Recipe;
+			FString Product;
+			TArray<FString> Near;
+			APlayerController* PC = World->GetFirstPlayerController();
+			AFGCharacterPlayer* Char = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+			if (!Char || !ResolveBuildRecipe(Query, Recipe, Product, Near))
+			{
+				Result = TEXT("{\"error\":\"no such beam, or no player\"}");
+				return;
+			}
+			AFGHologram* H = AFGHologram::SpawnHologramFromRecipe(Recipe, Char, Ends[0], Char);
+			const TSubclassOf<AFGBuildable> Class = AFGBuildable::GetBuildableClassFromRecipe(Recipe);
+			const AFGBuildableBeam* Beam = Class ? Cast<AFGBuildableBeam>(Class->GetDefaultObject()) : nullptr;
+			FFloatProperty* Length = FindFProperty<FFloatProperty>(AFGBeamHologram::StaticClass(), TEXT("mCurrentLength"));
+			if (!Cast<AFGBeamHologram>(H) || !Beam || !Length)
+			{
+				if (H) H->Destroy();
+				Result = TEXT("{\"error\":\"this is not a beam\"}");
+				return;
+			}
+			if (Way.Size() > Beam->GetMaxLength() + 1)
+			{
+				H->Destroy();
+				Result = FString::Printf(TEXT("{\"error\":\"longer than %.0f m\",\"max\":%.2f}"), Beam->GetMaxLength() / 100, Beam->GetMaxLength() / 100);
+				return;
+			}
+			if (!H->HasActorBegunPlay()) H->DispatchBeginPlay();
+			H->UpdateHologramPlacement(MakePointHit(Ends[0], nullptr, FVector(0, 0, 1)));
+			// A beam runs along its own X axis.
+			H->SetActorLocationAndRotation(Ends[0], FRotationMatrix::MakeFromX(Way.GetSafeNormal()).Rotator());
+			Length->SetPropertyValue_InContainer(H, Way.Size());
+			Result = FinishHoloBuild(H, World, TEXT("beam"), bDry);
 		});
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
@@ -3715,6 +3911,8 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"lightweight_remove","description":"Remove the one foundation or wall of class name at x,y,z and return its parts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"name":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","name"]}},
+	{"name":"build_beam","description":"Build a beam or column from one place to another. query (e.g. Desc_Beam_Concrete_C), from {x,y,z}, to {x,y,z} in meters. dry_run only checks.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"from":{"type":"object"},"to":{"type":"object"},"dry_run":{"type":"boolean"}},"required":["query","from","to"]}},
+	{"name":"clear_plants","description":"Remove trees, bushes and grass that give leaves, wood, mycelia or petals, and keep those while there is room. They do not grow back. areas [{x,y,low,high,half}] in meters: squares of half to each side between two heights. dry_run only counts.","inputSchema":{"type":"object","properties":{"areas":{"type":"array","items":{"type":"object"}},"dry_run":{"type":"boolean"}},"required":["areas"]}},
 	{"name":"list_roads","description":"Roads of the Road Maker mod near x,y within radius_m: class and points [x,y,z,tx,ty,tz] along the middle.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"build_road","description":"Build a curved road with the Road Maker mod. width 1 to 4, points [{x,y,z,tx,ty,tz}] in meters with the direction of the curve at each. exact false lets Road Maker choose the curve. dry_run only checks.","inputSchema":{"type":"object","properties":{"width":{"type":"number"},"points":{"type":"array","items":{"type":"object"}},"exact":{"type":"boolean"},"dry_run":{"type":"boolean"}},"required":["width","points"]}},
 	{"name":"list_players","description":"The players in the hosted world (id, name, host) and the unlocked items they can be given.","inputSchema":{"type":"object","properties":{}}},
@@ -3856,6 +4054,14 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("lightweight_remove"))
 	{
 		return ToolLightweightRemove(Args);
+	}
+	if (ToolName == TEXT("build_beam"))
+	{
+		return ToolBuildBeam(Args);
+	}
+	if (ToolName == TEXT("clear_plants"))
+	{
+		return ToolClearPlants(Args);
 	}
 	if (ToolName == TEXT("list_roads"))
 	{

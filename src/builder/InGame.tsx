@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check, Hammer, Undo2 } from 'lucide-react'
 import { byHandSpeed } from './live'
+import { plantText } from './plants'
 import { Button, Toggle } from '../components/UI'
 import { buildInGame, takeAway, type Found, type Outcome, type Progress } from '../desktop/game'
 
@@ -18,7 +19,8 @@ export function InGame({ look, intro, ready }: Props) {
     [outcome, keep] = useState(last),
     [problem, fail] = useState(''),
     [floor, leave] = useState(false),
-    [fast, speed] = useState(false)
+    [fast, speed] = useState(false),
+    [clear, clearing] = useState(true)
   const stop = useRef<AbortController>(undefined)
   const finish = (o?: Outcome) => keep((last = o))
   async function run(job: () => Promise<void>) {
@@ -36,12 +38,13 @@ export function InGame({ look, intro, ready }: Props) {
       work('look')
       find(undefined)
       speed(false)
+      clearing(true)
       find(await look(work))
     })
   const build = () =>
     run(async () => {
       const halt = (stop.current = new AbortController())
-      const result = await buildInGame(found!.work, work, halt.signal, fast)
+      const result = await buildInGame(found!.work, work, halt.signal, fast, clear && !!found!.plants)
       stop.current = undefined
       find(undefined)
       finish(result)
@@ -106,6 +109,14 @@ export function InGame({ look, intro, ready }: Props) {
             {found.note && ' ' + found.note}
             {!found.own && ' You can only take the floor down in the game itself.'}
           </p>
+          {found.plants && (
+            <div className="bp-speeds">
+              <p>{plantText(found.plants)} in the way. They don't grow back.</p>
+              <Toggle value={clear} onChange={clearing}>
+                Clear them and keep the leaves and wood
+              </Toggle>
+            </div>
+          )}
           {found.shards?.unlocked && (
             <div className="bp-speeds">
               <p>
