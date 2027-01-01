@@ -46,6 +46,10 @@ pub fn open(file: &[u8]) -> io::Result<Picture> {
         PixelLayout::I420 => (1, 1),
         PixelLayout::I400 => return Err(odd()),
     };
+    let plain = matches!(p.matrix_coefficients(), pixel::MatrixCoefficients::Identity);
+    if plain && (wide, tall) != (0, 0) {
+        return Err(odd());
+    }
     let plane = |part| (p.plane(part), p.stride(part) as usize);
     let (luma, across) = plane(Part::Y);
     let (blue, aside) = plane(Part::U);
@@ -82,6 +86,14 @@ pub fn open(file: &[u8]) -> io::Result<Picture> {
             *out = (blend(&blue) - 128, blend(&red) - 128);
         }
         let line = &luma[y * across..][..width];
+        if plain {
+            // Empty areas hold green, blue and red as they are.
+            let (b, r) = (&blue[y * aside..][..width], &red[y * aside..][..width]);
+            for ((g, b), r) in line.iter().zip(b).zip(r) {
+                rgb.extend([*r, *g, *b]);
+            }
+            continue;
+        }
         for (l, (u, v)) in line.iter().zip(&near) {
             let l = (*l as i32 - low as i32) * scale + 32768;
             let to = |n: i32| (n >> 16).clamp(0, 255) as u8;

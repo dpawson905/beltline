@@ -16,6 +16,11 @@ pub fn prepare() {
     if in_wsl() && std::env::var_os(KEY).is_none() {
         unsafe { std::env::set_var(KEY, "1") };
     }
+    // An AppImage fixes the theme when it starts, without knowing about Windows.
+    if in_wsl() && std::env::var_os("APPDIR").is_some() {
+        // SAFETY: nothing else runs yet, so no other thread reads the environment.
+        unsafe { std::env::remove_var("GTK_THEME") };
+    }
     // Without a hint, 3D is drawn by the processor there instead of the graphics card.
     const DRIVER: &str = "GALLIUM_DRIVER";
     let card = std::path::Path::new("/dev/dxg").exists();
