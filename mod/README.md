@@ -12,6 +12,9 @@ Our changes:
 - `set_clock` sets a machine's clock speed, with power shards you carry or keep in the depot.
 - `list_players` and `give_player` let the host give unlocked items to anyone in the world.
 - `build_road` and `list_roads` build curved roads with the Road Maker mod, if it is installed.
+- `build_curved_glass` makes a glass wall for any curve, from a radius, an angle and a height. Worlds that use it need this mod.
+- `build_lift` builds conveyor lifts straight up or down between floors.
+- `build_floor_hole` puts the finished plate around a lift or pipe that goes through a floor.
 - `build_beam` builds beams and columns between two places.
 - `clear_plants` removes the trees, bushes and grass where you build, and keeps what they give.
 - Measuring the ground looks past plants.

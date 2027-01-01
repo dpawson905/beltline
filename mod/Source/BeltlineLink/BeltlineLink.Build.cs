@@ -12,6 +12,6 @@ public class BeltlineLink : ModuleRules
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
 
 		// SML transitively exports FactoryGame headers
-		PrivateDependencyModuleNames.AddRange(new string[] { "SML", "FactoryGame", "Json", "Sockets" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "SML", "FactoryGame", "AbstractInstance", "Json", "Sockets", "MeshDescription", "StaticMeshDescription", "PhysicsCore", "NetCore" });
 	}
 }
