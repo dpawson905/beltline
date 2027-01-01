@@ -1,0 +1,30 @@
+{
+	"FileVersion": 3,
+	"Version": 0,
+	"VersionName": "0.1.0",
+	"SemVersion": "0.1.0",
+	"GameVersion": ">=491125",
+	"FriendlyName": "Beltline Link",
+	"Description": "Lets the Beltline planner build in your running game. Based on Satisfactory MCP Server by ksooad.",
+	"Category": "Modding",
+	"CreatedBy": "Darrell Pawson, ksooad",
+	"DocsURL": "https://github.com/dpawson905/beltline",
+	"SupportURL": "https://github.com/dpawson905/beltline/issues",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "BeltlineLink",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "SML",
+			"SemVersion": "^3.12.0",
+			"Enabled": true
+		}
+	]
+}
