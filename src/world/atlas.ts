@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useArt, localUrl, type ArtCatalog } from '../core/art'
+import { useArt, useLooked, localUrl, type ArtCatalog } from '../core/art'
 import { gridPitch, type Atlas, type Basemap } from './land'
 import { dropTile, paintDetail, useDetailMap, type DetailMap, type DetailTile } from './realistic'
 
@@ -15,12 +15,15 @@ export type Terrain = {
   paint?: Paint
   art?: ArtCatalog
   detail?: DetailMap
+  // The detailed map alone, without the game's own map: no heights, nodes or explored area.
+  bare?: boolean
   loading: boolean
   error: string
 }
 export function useTerrain(fog?: Uint8Array): Terrain {
   const art = useArt()
   const detail = useDetailMap()
+  const looked = useLooked()
   const [atlas, set] = useState<Atlas>(),
     [error, fail] = useState('')
   const [paint, draw] = useState<Paint>()
@@ -48,8 +51,7 @@ export function useTerrain(fog?: Uint8Array): Terrain {
         set({ ...meta, heights: new Int16Array(buffer) })
       })
       .catch(() => {
-        if (!signal.aborted)
-          fail('The local map cache could not be read. Run npm run assets to refresh it.')
+        if (!signal.aborted) fail('The game’s map could not be read. Read your game’s pictures again.')
       })
     return () => controller.abort()
   }, [art])
@@ -77,7 +79,7 @@ export function useTerrain(fog?: Uint8Array): Terrain {
     worker.postMessage({ atlas, fog })
     return () => worker.terminate()
   }, [atlas, fog])
-  if (!art?.atlas) return { loading: false, error: '' }
+  if (!art?.atlas) return { detail, bare: looked && !!detail, loading: false, error: '' }
   return {
     atlas,
     art,
@@ -87,6 +89,10 @@ export function useTerrain(fog?: Uint8Array): Terrain {
     paint: paint?.fog === fog && paint?.atlas === atlas ? paint : undefined,
   }
 }
+
+// The best picture of the world there is.
+export const pictureOf = (t: Terrain): Basemap =>
+  t.atlas ? (t.detail ? 'real' : 'game') : t.bare ? 'real' : 'plain'
 
 export type TileStore = {
   tiles: Map<string, HTMLImageElement>
@@ -163,6 +169,12 @@ export function paintTerrain(
   density = 1,
 ) {
   const { art, atlas, paint } = t
+  if (mode === 'real' && t.bare && t.detail) {
+    ctx.fillStyle = '#212b38'
+    ctx.fillRect(0, 0, w, h)
+    paintDetail(ctx, store, t.detail, k, tx, ty, w, h, density)
+    return
+  }
   if (mode === 'plain' || !atlas || !art) return
   const x = tx + atlas.left * k,
     y = ty + atlas.top * k,

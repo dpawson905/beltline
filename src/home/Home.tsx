@@ -19,11 +19,11 @@ import { INITIAL, type Project } from '../core/project'
 import { compareParts } from '../core/supplies'
 import { useSupply } from '../inventory/useSupply'
 import { Picture } from '../components/Picture'
-import { isDesktop } from '../core/desktop'
+import { SetupHint } from '../components/Setup'
 import { Button, Modal, Select } from '../components/UI'
 import { ItemPicker } from '../planner/Settings'
 import { ago } from '../monitor/LiveMap'
-import { useTerrain } from '../world/atlas'
+import { pictureOf, useTerrain } from '../world/atlas'
 import { nominalRate, productOf, type World } from '../world/data'
 import { useExploredOnly } from '../world/explored'
 import { FactoryMap } from '../world/FactoryMap'
@@ -133,12 +133,14 @@ export default function Home({
   onOpen,
   onWorld,
   onPlan,
+  onSetup,
   go,
 }: {
   active: boolean
   onWorld: (world: World) => void
   onOpen: (world: World, spot?: [number, number]) => void
   onPlan: (p: Project) => void
+  onSetup: () => void
   go: (page: 'planner' | 'builder' | 'explorer' | 'goals') => void
 }) {
   const { files, read, loading, error, chosen, choose, refresh } = useNewest(active)
@@ -161,8 +163,7 @@ export default function Home({
   const report = useReport(source, world)
   const terrain = useTerrain(world?.fog)
   const only = useExploredOnly()
-  const background =
-    world?.source !== 'save' || !terrain.atlas ? 'plain' : terrain.detail ? 'real' : 'game'
+  const background = world?.source === 'save' ? pictureOf(terrain) : 'plain'
   const you = world?.landmarks?.find((m) => m.kind === 'player')?.at
   const whole = useMemo(
     () => (world ? bounds(world) : { x: 0, y: 0, z: 0, width: 80, depth: 60, height: 10 }),
@@ -228,7 +229,7 @@ export default function Home({
     grid: background === 'plain',
     background,
     terrain,
-    restricted: only && !!world?.fog,
+    restricted: only && !!world?.fog && !terrain.bare,
     nodes: EMPTY,
     tool: 'inspect',
     measure: EMPTY,
@@ -288,9 +289,7 @@ export default function Home({
             <h1>Welcome to Beltline</h1>
             <p>
               {error ||
-                (isDesktop
-                  ? 'The desktop app cannot find your saves by itself yet. Open a save yourself, or look around first.'
-                  : 'No Satisfactory saves were found on this computer. Open a save yourself, or look around first.')}
+                'No Satisfactory saves were found on this computer. Open a save yourself, or look around first.'}
             </p>
             <div className="home-choices">
               <Button className="primary" onClick={() => go('explorer')}>
@@ -344,6 +343,7 @@ export default function Home({
             )}
           </div>
         </header>
+        <SetupHint open={onSetup} />
         <div className="stats">
           <Stat
             name="Machines running well"

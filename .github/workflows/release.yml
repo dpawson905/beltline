@@ -1,0 +1,94 @@
+# Push a tag like v0.2.0 to build, try and publish a new version. Installed apps
+# find it by themselves. Run by hand, this only builds and tries the installers.
+name: Release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: windows, os: windows-2025, config: --config src-tauri/reader.json --features fast }
+          # The oldest system still supported, so the result also runs on newer ones.
+          - { name: linux, os: ubuntu-24.04, config: --config src-tauri/reader.json --features fast }
+          - { name: mac, os: macos-26, config: --target universal-apple-darwin }
+    name: build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - name: The tag matches the version
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - uses: actions/setup-dotnet@v6
+        if: matrix.name != 'mac'
+        with: { dotnet-version: 10.0.x }
+      - if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev nasm patchelf xdg-utils xvfb imagemagick
+      - if: matrix.name == 'windows'
+        run: choco install nasm -y --no-progress && echo 'C:\Program Files\NASM' >> "$GITHUB_PATH"
+      - if: matrix.name == 'mac'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - run: npm ci
+      - name: Pack the picture reader
+        if: matrix.name != 'mac'
+        run: node scripts/assets.mjs --reader --app
+      - name: Build the installers
+        run: npx tauri build --config src-tauri/release.json ${{ matrix.config }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPIMAGE_EXTRACT_AND_RUN: 1
+      - name: Collect the files
+        run: node scripts/release.mjs collect
+      - name: Install and open it
+        run: node scripts/try-installed.mjs ${{ matrix.name }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'screens-${{ matrix.name }}', path: screens/, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v7
+        with: { name: 'installers-${{ matrix.name }}', path: installers/, if-no-files-found: error }
+  publish:
+    needs: [checks, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: installers-*, path: installers, merge-multiple: true }
+      - run: node scripts/release.mjs describe
+      # Everything is uploaded before the release becomes visible.
+      - run: gh release create "$GITHUB_REF_NAME" installers/* --verify-tag --title "Beltline ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+  # The last version before this one must be able to update itself.
+  update:
+    needs: publish
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: node scripts/try-installed.mjs update
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screens-update, path: screens/, if-no-files-found: ignore }

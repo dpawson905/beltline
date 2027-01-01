@@ -45,5 +45,12 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEM0QjAwOTA0NzJEMjBDMTUKUldRVkROSnlCQW13eE40eklUY0R0WlROWlBuZTlBVG1zeXBYZUNGTHVNdndHNUM5aGhnMXZya2EK",
+      "endpoints": ["https://github.com/dpawson905/beltline/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
   }
 }

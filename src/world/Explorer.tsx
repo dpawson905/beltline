@@ -52,7 +52,7 @@ import { projectToScene } from './site'
 import { supportsIronRoute } from '../core/routing'
 import { safePlan } from '../core/plan'
 import { surveyLayout, type Survey } from './survey'
-import { useTerrain } from './atlas'
+import { pictureOf, useTerrain } from './atlas'
 import { bounds } from './spatial'
 import { atlasFrame, visibleNodes, type Basemap, type ResourceNode } from './land'
 import {
@@ -554,13 +554,14 @@ export default function Explorer({
   const terrain = useTerrain(world.fog)
   const atlas = world.source === 'blueprint' ? undefined : terrain.atlas
   // The best picture of the world on this computer.
+  const bare = world.source !== 'blueprint' && !!terrain.bare
   const picture: Basemap = terrain.detail ? 'real' : 'game'
   // The realistic map can arrive after the save. Switch to it unless a map was chosen.
   const unasked = useRef(false)
   useEffect(() => {
     if (terrain.detail && unasked.current) changeBase('real')
   }, [terrain.detail])
-  const restricted = world.source === 'save' && limit
+  const restricted = world.source === 'save' && limit && !bare
   const nodes = useMemo(
     () => visibleNodes(atlas, resource, world.fog, restricted),
     [atlas, world.fog, restricted, resource],
@@ -572,7 +573,7 @@ export default function Explorer({
       ),
     [atlas],
   )
-  const bg = atlas ? base : 'plain'
+  const bg = atlas ? base : bare && base !== 'plain' ? pictureOf(terrain) : 'plain'
   const decked = filters.foundations ?? (mode === 'map' && bg === 'real')
   const areas = useAreas(world)
   const scope = areas.scope
@@ -1259,6 +1260,16 @@ export default function Explorer({
                       <ChevronRight />
                     </button>
                   </>
+                ) : bare ? (
+                  <Select
+                    label="Map background"
+                    value={bg}
+                    onChange={setMap}
+                    options={[
+                      ['real', 'Realistic map'],
+                      ['plain', 'Blueprint grid'],
+                    ]}
+                  />
                 ) : (
                   <p className="fine">
                     {terrain.loading

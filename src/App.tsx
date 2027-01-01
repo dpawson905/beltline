@@ -27,6 +27,7 @@ import { planCSV, saveText } from './core/export'
 import { Guide } from './components/Guide'
 import { AppearanceMenu } from './components/Appearance'
 import { Pictures } from './components/Picture'
+import { UpdateToast } from './components/Setup'
 import { ReviewProposal } from './components/Proposal'
 import { BlueprintDialog } from './planner/BlueprintDialog'
 import type { BlueprintOptions } from './core/blueprint'
@@ -349,6 +350,7 @@ export default function App() {
                 active={mode === 'home'}
                 go={select}
                 onPlan={importFromGame}
+                onSetup={() => show('help')}
                 onWorld={(world) => {
                   hand({ world })
                   setUnlocks(world.recipes?.length ? world.recipes : undefined)
@@ -477,6 +479,7 @@ export default function App() {
           </IconButton>
         </div>
       )}
+      {!notice && (!alerts.length || mode === 'live') && <UpdateToast />}
     </Pictures>
   )
 }

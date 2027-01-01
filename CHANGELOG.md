@@ -1,0 +1,10 @@
+# Changes
+
+## 0.1.0
+
+The first version you can install, for Windows, Linux and Mac.
+
+- Opens on your newest world and shows what to improve.
+- Plan factories, build blueprints, edit your inventory and milestones, and follow your game live.
+- **Set up** on Home reads the real pictures from your installed game and gets the detailed map.
+- New versions download by themselves and install when you restart.

@@ -815,14 +815,20 @@ function BlueprintCanvas({
 export function FactoryMap(props: Props) {
   const extent = props.frame
   const factor = 830 / Math.max(extent.width, extent.depth * 1.36)
-  const atlas = props.background === 'plain' ? undefined : props.terrain.atlas
+  const { atlas, bare, detail } = props.terrain
+  const [left, top, right, bottom] = atlas
+    ? [atlas.left, atlas.top, atlas.left + atlas.width, atlas.top + atlas.width]
+    : (bare && detail?.border) || [0, 0, 0, 0]
   const at = (n: number, middle: number, size: number) => (n - middle + size / 2) * factor
-  const limits = atlas && {
-    left: at(atlas.left, extent.x, extent.width),
-    top: at(atlas.top, extent.y, extent.depth),
-    right: at(atlas.left + atlas.width, extent.x, extent.width),
-    bottom: at(atlas.top + atlas.width, extent.y, extent.depth),
-  }
+  const limits =
+    props.background === 'plain' || right <= left
+      ? undefined
+      : {
+          left: at(left, extent.x, extent.width),
+          top: at(top, extent.y, extent.depth),
+          right: at(right, extent.x, extent.width),
+          bottom: at(bottom, extent.y, extent.depth),
+        }
   return (
     <PanZoom
       label="Factory map"

@@ -10,9 +10,12 @@ pub mod inventory;
 #[cfg(target_os = "linux")]
 mod linux;
 pub mod optimize;
+pub mod picture;
 pub mod reader;
 mod saves;
+mod setup;
 pub mod tiles;
+mod updates;
 pub mod world;
 
 pub fn run() {
@@ -20,6 +23,8 @@ pub fn run() {
     linux::prepare();
 
     let app = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(updates::Waiting::default())
         .register_asynchronous_uri_scheme_protocol("beltline", |_, request, responder| {
             tauri::async_runtime::spawn_blocking(move || {
                 responder.respond(tiles::respond(&request));
@@ -40,6 +45,12 @@ pub fn run() {
             commands::forecast,
             commands::without,
             commands::optimize_plan,
+            commands::setup_status,
+            commands::read_pictures,
+            commands::get_map,
+            commands::stop_map,
+            updates::find_update,
+            updates::install_update,
         ]);
 
     #[cfg(target_os = "linux")]

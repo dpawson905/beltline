@@ -1378,3 +1378,54 @@ dialog:has(.home-spot) {
     padding-left: 0.4rem;
   }
 }
+.setup-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.6rem 0.8rem;
+}
+.setup-hint > span {
+  flex: 1;
+}
+.setup-row {
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.8rem 0;
+}
+.setup-row > svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+.setup-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.setup-row p {
+  margin: 0.2rem 0 0.6rem;
+}
+.setup-row .field {
+  width: 100%;
+  margin-bottom: 0.6rem;
+}
+.setup-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  flex: 1;
+}
+.setup-progress .meter {
+  grid-column: 1;
+}
+.setup-progress .button {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.setup-version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.setup-row .toggle {
+  margin-top: 0.6rem;
+}

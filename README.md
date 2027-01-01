@@ -2,7 +2,13 @@
 
 A local planner for your Satisfactory world. Your saves stay on your computer. Work from a node, a target, a save, or an experimental blueprint. The default vertical layout leaves chimneys and vents on the open roof and lets constructors stay inside.
 
-## New here?
+## Install it
+
+Get the newest version for Windows, Linux or Mac from the [download page](https://github.com/dpawson905/beltline/releases/latest). It lists which file is for which system. Beltline looks for new versions by itself and installs them when you choose **Restart to update**.
+
+**Home → Set up** reads the real pictures from your installed game and downloads the detailed map. Both stay in `.cache/beltline` in your home folder. Delete that folder to remove them.
+
+## Run it from source
 
 Run `npm install` once, then `npm run dev`, open [Beltline](http://127.0.0.1:5173/). **Home** reads your newest save and shows how your world is doing. The help button starts a guided tour. It ends in a short lesson where you build your first line by hand.
 
@@ -91,6 +97,10 @@ Keep the server on loopback and use the same origin each time. Browsers store pr
 ### Use the desktop app
 
 `npm run desktop:build` builds the app for the system you are on. It needs [Rust](https://rustup.rs) and the [Tauri system packages](https://v2.tauri.app/start/prerequisites/). It shows the same screens and follows the system's light or dark setting. No server is needed. Rust reads your saves, blueprints, the realistic map and the local game pictures, and it runs the heavy calculations: what to improve, "What if I remove it?" and Optimize. The browser version does the same work in TypeScript, so a change to those rules belongs in both places. Editing a save and making blueprint files use the same TypeScript code in both.
+
+**Publish a new version.** Describe it in `CHANGELOG.md`, raise `version` in `package.json`, commit, then push a tag with the same number, such as `v0.2.0`. GitHub runs the checks, builds all installers, installs and opens each of them, then publishes. Every update is signed with a key kept in the repository's secrets. Installed apps refuse anything else, so keep the backup of that key safe.
+
+Map tiles are stored as AVIF, which the web view on many Linux systems cannot open. Rust opens them everywhere. Building with `--features fast` speeds that up and needs the [nasm](https://nasm.us) assembler.
 
 ### Use your installed game files
 

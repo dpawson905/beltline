@@ -52,9 +52,8 @@ pub struct Catalog {
     pub structures: IndexMap<String, Machine>,
     pub recipes: Vec<Recipe>,
 }
-static DATA: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(include_str!("../../src/core/catalog.json")).expect("catalog")
-});
+pub const TEXT: &str = include_str!("../../src/core/catalog.json");
+static DATA: LazyLock<Catalog> = LazyLock::new(|| serde_json::from_str(TEXT).expect("catalog"));
 static RECIPES: LazyLock<HashMap<&'static str, &'static Recipe>> =
     LazyLock::new(|| DATA.recipes.iter().map(|r| (r.id.as_str(), r)).collect());
 

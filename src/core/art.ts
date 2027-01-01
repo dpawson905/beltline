@@ -12,6 +12,8 @@ export type ArtCatalog = {
 }
 let state: ArtCatalog | null = null
 let enabled = true
+// Whether anyone has looked for pictures yet.
+let looked = false
 try {
   enabled = localStorage.getItem('beltline.art') !== 'off'
 } catch {
@@ -27,6 +29,7 @@ const subscribe = (fn: () => void) => {
 }
 export const activeArt = () => (enabled ? state : null)
 export const useArt = () => useSyncExternalStore(subscribe, activeArt)
+export const useLooked = () => useSyncExternalStore(subscribe, () => looked)
 export const useLibraryInfo = () => useSyncExternalStore(subscribe, () => state)
 export function setArtEnabled(value: boolean) {
   enabled = value
@@ -48,8 +51,10 @@ export async function refreshArt() {
     if (!res.ok || !res.headers.get('Content-Type')?.includes('application/json')) return
     const data = await res.json()
     state = data?.version === 1 && Array.isArray(data.icons) ? data : null
-    update()
   } catch {
     /* The static distribution works without a local asset service. */
+  } finally {
+    looked = true
+    update()
   }
 }

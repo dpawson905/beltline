@@ -29,8 +29,19 @@ export function readDetail(data: unknown): DetailMap | undefined {
     return
   return m
 }
+// Lets every open map know that there is a new one.
+const waiting = new Set<() => void>()
+export const refreshMap = () => waiting.forEach((f) => f())
 export function useDetailMap() {
   const [map, set] = useState<DetailMap>()
+  const [turn, again] = useState(0)
+  useEffect(() => {
+    const look = () => again((n) => n + 1)
+    waiting.add(look)
+    return () => {
+      waiting.delete(look)
+    }
+  }, [])
   useEffect(() => {
     const stop = new AbortController()
     fetch(assets + '/map/manifest.json', { signal: stop.signal, cache: 'no-store' })
@@ -40,7 +51,7 @@ export function useDetailMap() {
         /* The map is optional. */
       })
     return () => stop.abort()
-  }, [])
+  }, [turn])
   return map
 }
 // The level whose pixels are closest to, but not much coarser than, the screen's.

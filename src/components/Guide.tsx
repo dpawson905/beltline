@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Blocks, Bot, ChevronRight, Check, Copy, Map, Radio, Layers, ArrowRight } from 'lucide-react'
 import { Button, Modal } from './UI'
 import { IconImport } from './Picture'
+import { Setup, Version } from './Setup'
+import { isDesktop } from '../core/desktop'
 import { products, recipes } from '../core/catalog'
 import { handPlans } from '../core/examples'
 
@@ -55,6 +57,7 @@ export function Guide({
         </Button>
         <Button onClick={onLesson}>Learn to build a layout</Button>
       </section>
+      {isDesktop && <Setup />}
       <section className="help-section">
         <h3>Start with one iron node</h3>
         <p>
@@ -173,7 +176,7 @@ export function Guide({
             In street view drag to look, move with WASD, rise with E, descend with Q and press R to land.
           </p>
         </details>
-        <details>
+        <details hidden={isDesktop}>
           <summary>
             <Bot />
             Connect an AI agent
@@ -223,7 +226,7 @@ export function Guide({
           </p>
         </details>
       </div>
-      <IconImport />
+      {isDesktop ? <Version /> : <IconImport />}
       <p className="fine">
         Beltline is an independent fan tool. Satisfactory belongs to Coffee Stain Studios. Keep your
         installed artwork private.

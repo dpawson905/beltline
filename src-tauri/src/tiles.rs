@@ -18,8 +18,8 @@ fn cache(variable: &str, name: &str) -> PathBuf {
     let home = || std::env::home_dir().unwrap_or_default().join(".cache");
     base.unwrap_or_else(home).join("beltline").join(name)
 }
-static ART: LazyLock<PathBuf> = LazyLock::new(|| cache("BELTLINE_ART", "v1"));
-static MAP: LazyLock<PathBuf> = LazyLock::new(|| cache("BELTLINE_MAP", "atlas"));
+pub static ART: LazyLock<PathBuf> = LazyLock::new(|| cache("BELTLINE_ART", "v1"));
+pub static MAP: LazyLock<PathBuf> = LazyLock::new(|| cache("BELTLINE_MAP", "atlas"));
 
 // A small reader for the PMTiles v3 layout: one file holding a whole tile pyramid.
 struct Entry {
@@ -96,7 +96,9 @@ fn find(list: &[Entry], id: u64) -> Option<&Entry> {
     // A run of zero points to a leaf directory instead of a tile.
     (e.run == 0 || id - e.id < e.run).then_some(e)
 }
-struct Tiles {
+pub struct Tiles {
+    pub closest: u8,
+    about: (u64, u64),
     file: Mutex<File>,
     packed: bool,
     root: Vec<Entry>,
@@ -122,7 +124,7 @@ fn unzip(bytes: Vec<u8>) -> io::Result<Vec<u8>> {
     Ok(out)
 }
 impl Tiles {
-    fn open(path: PathBuf) -> io::Result<Self> {
+    pub fn open(path: PathBuf) -> io::Result<Self> {
         let file = Mutex::new(File::open(path)?);
         let head = slice(&file, 0, 127)?;
         if &head[..7] != b"PMTiles" || head[7] != 3 || head[97] > 2 {
@@ -132,6 +134,8 @@ impl Tiles {
         let packed = head[97] == 2;
         let root = slice(&file, n(8), n(16))?;
         Ok(Self {
+            closest: head[101],
+            about: (n(24), n(32)),
             packed,
             root: directory(&if packed { unzip(root)? } else { root })?,
             leaves_at: n(40),
@@ -139,6 +143,12 @@ impl Tiles {
             file,
             leaves: Mutex::default(),
         })
+    }
+    /// What the file says about itself.
+    pub fn meta(&self) -> io::Result<serde_json::Value> {
+        let bytes = slice(&self.file, self.about.0, self.about.1)?;
+        let bytes = if self.packed { unzip(bytes)? } else { bytes };
+        serde_json::from_slice(&bytes).map_err(|_| odd())
     }
     fn leaf(&self, offset: u64, length: u64) -> io::Result<Arc<Vec<Entry>>> {
         if let Some(known) = self.leaves.lock().map_err(|_| odd())?.get(&offset) {
@@ -152,7 +162,7 @@ impl Tiles {
             .insert(offset, list.clone());
         Ok(list)
     }
-    fn read(&self, z: u32, x: u64, y: u64) -> io::Result<Option<Vec<u8>>> {
+    pub fn read(&self, z: u32, x: u64, y: u64) -> io::Result<Option<Vec<u8>>> {
         let id = tile_id(z, x, y);
         let mut list: Option<Arc<Vec<Entry>>> = None;
         for _ in 0..4 {
@@ -205,9 +215,17 @@ fn map(name: &str) -> Option<(&'static str, Vec<u8>)> {
     }
     if z < 8 {
         let file = MAP.join("levels").join(format!("{z}-{x}-{y}.webp"));
-        return Some(("image/webp", plain(&file)?));
+        let body = plain(&file)?;
+        // Some systems can only write JPEG.
+        let kind = if body.starts_with(&[0xff, 0xd8]) {
+            "image/jpeg"
+        } else {
+            "image/webp"
+        };
+        return Some((kind, body));
     }
-    Some(("image/avif", sheet(z)?.read(z, x.into(), y.into()).ok()??))
+    let tile = sheet(z)?.read(z, x.into(), y.into()).ok()??;
+    Some(("image/bmp", crate::picture::open(&tile).ok()?.bitmap()))
 }
 fn art(name: &str) -> Option<(&'static str, Vec<u8>)> {
     if name == "manifest.json" {

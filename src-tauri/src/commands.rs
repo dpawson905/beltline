@@ -1,13 +1,14 @@
 //! Everything the page can ask for. Each request runs away from the window, so
 //! the screen never waits for a file or a calculation.
 
-use crate::{flows, improve, inventory, optimize, saves, world};
+use crate::{flows, improve, inventory, optimize, saves, setup, world};
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use tauri::AppHandle;
 use tauri::async_runtime::spawn_blocking;
-use tauri::ipc::{InvokeBody, Request, Response};
+use tauri::ipc::{Channel, InvokeBody, Request, Response};
 
 type Res<T> = Result<T, String>;
 async fn away<T: Send + 'static>(work: impl FnOnce() -> Res<T> + Send + 'static) -> Res<T> {
@@ -140,4 +141,21 @@ pub async fn optimize_plan(
     search: optimize::Search,
 ) -> Res<optimize::Found> {
     away(move || optimize::optimize(&project, &search)).await
+}
+
+#[tauri::command]
+pub async fn setup_status(app: AppHandle) -> Res<setup::Status> {
+    away(move || Ok(setup::status(&app))).await
+}
+#[tauri::command]
+pub async fn read_pictures(app: AppHandle, folder: Option<String>, tell: Channel<u32>) -> Res<()> {
+    away(move || setup::read_pictures(&app, folder, &tell)).await
+}
+#[tauri::command]
+pub async fn get_map(sharp: bool, tell: Channel<setup::Loaded>) -> Res<()> {
+    setup::get_map(sharp, &tell).await
+}
+#[tauri::command]
+pub fn stop_map() {
+    setup::stop();
 }

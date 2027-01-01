@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from 'node:os'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gzipSync } from 'node:zlib'
 
 const base = fileURLToPath(new URL('../', import.meta.url))
 if (process.platform !== 'win32') process.umask(0o077)
@@ -23,6 +24,7 @@ const options = {
   stdio: 'inherit',
   env: { ...process.env, DOTNET_BUNDLE_EXTRACT_BASE_DIR: join(folder, 'runtime') },
 }
+// --reader builds the reader for this computer, --reader --app packs it for an installer.
 if (process.argv[2] === '--reader') {
   mkdirSync(folder, { recursive: true, mode: 0o700 })
   const publish = spawnSync(
@@ -48,6 +50,11 @@ if (process.argv[2] === '--reader') {
   if (publish.error) throw new Error('Install the .NET 10 SDK to build the standalone reader.')
   if (publish.status !== 0) process.exit(publish.status || 1)
   writeFileSync(marker, revision)
+  if (process.argv[3] === '--app') {
+    const packed = join(base, 'src-tauri/reader')
+    mkdirSync(packed, { recursive: true })
+    writeFileSync(join(packed, 'pictures.gz'), gzipSync(readFileSync(reader), { level: 9 }))
+  }
   console.log('Local artwork reader ready for ' + rid + '.')
   process.exit(0)
 }

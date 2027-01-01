@@ -22,3 +22,4 @@ src-tauri/gen/
 *.pem
 *.p12
 *.pfx
+src-tauri/reader/

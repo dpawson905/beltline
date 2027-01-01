@@ -15,6 +15,13 @@ pub type Res<T> = Result<T, String>;
 const GONE: &str = "This save changed or is no longer available. Choose it again from the list.";
 const NO_FOLDER: &str = "No Satisfactory save folder was found on this computer.";
 
+/// Where Steam lives on Linux, from the home folder.
+pub const STEAM: [&str; 4] = [
+    ".steam/steam",
+    ".local/share/Steam",
+    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    "snap/steam/common/.local/share/Steam",
+];
 #[cfg(target_os = "linux")]
 fn find_folder() -> Option<PathBuf> {
     use std::process::{Command, Stdio};
@@ -37,13 +44,7 @@ fn find_folder() -> Option<PathBuf> {
     // Steam runs the Windows version of the game in a folder of its own.
     let home = std::env::home_dir()?;
     let inside = "steamapps/compatdata/526870/pfx/drive_c/users/steamuser/AppData/Local";
-    let steam = [
-        ".steam/steam",
-        ".local/share/Steam",
-        ".var/app/com.valvesoftware.Steam/.local/share/Steam",
-        "snap/steam/common/.local/share/Steam",
-    ];
-    steam
+    STEAM
         .iter()
         .map(|s| home.join(s).join(inside))
         .find(|p| p.join("FactoryGame").is_dir())

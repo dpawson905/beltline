@@ -6,7 +6,7 @@ import { storyOf } from '../world/causes'
 import type { World } from '../world/data'
 import { useExploredOnly } from '../world/explored'
 import { FactoryMap } from '../world/FactoryMap'
-import { useTerrain } from '../world/atlas'
+import { pictureOf, useTerrain } from '../world/atlas'
 import { bounds } from '../world/spatial'
 import type { Alert } from './alerts'
 
@@ -33,8 +33,7 @@ export function LiveMap({
 }) {
   const terrain = useTerrain(world.fog)
   const only = useExploredOnly()
-  const background =
-    world.source !== 'save' || !terrain.atlas ? 'plain' : terrain.detail ? 'real' : 'game'
+  const background = world.source === 'save' ? pictureOf(terrain) : 'plain'
   // Only a change of world should move the view.
   const whole = useMemo(
     () => (world.places.length ? bounds(world) : { x: 0, y: 0, z: 0, width: 80, depth: 60, height: 10 }),
