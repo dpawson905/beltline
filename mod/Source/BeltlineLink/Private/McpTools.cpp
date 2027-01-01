@@ -27,6 +27,7 @@
 #include "FGGameState.h"
 #include "Resources/FGBuildDescriptor.h"
 #include "FGRecipeManager.h"
+#include "FGCustomizationRecipe.h"
 #include "FGRecipe.h"
 #include "ItemAmount.h"
 #include "Resources/FGItemDescriptor.h"
@@ -2698,8 +2699,17 @@ namespace
 			TArray<FInventoryStack> Back;
 			if (Inv && !Inv->GetNoBuildCost())
 			{
-				// The surface material and paint are paid on top of the piece itself.
+				// Paint and another surface are paid on top of the piece itself.
 				Back = FFactoryCustomizationData::GetCustomizationRefunds(World, Look);
+				// So is the surface it comes with, which is not stored with the piece.
+				const TSubclassOf<UFGCustomizationRecipe> Surface = UFGRecipe::GetMaterialCustomizationRecipe(Recipe);
+				if (Surface && !Look.MaterialDesc)
+				{
+					for (const FItemAmount& P : Surface.GetDefaultObject()->GetIngredientsWithPartsCostMultiplier(World))
+					{
+						Back.Add(FInventoryStack(P.Amount, P.ItemClass));
+					}
+				}
 				for (const FItemAmount& P : Recipe.GetDefaultObject()->GetIngredientsWithPartsCostMultiplier(World))
 				{
 					Back.Add(FInventoryStack(P.Amount * Times, P.ItemClass));
@@ -2714,7 +2724,13 @@ namespace
 			// mod did, leaves the piece standing because its instances can't be found anymore.
 			LW->RemoveByInstanceIndex(Class, Index);
 			if (Back.Num()) Inv->AddStacks(Back);
-			Result = TEXT("{\"removed\":1}");
+			FString Parts;
+			for (const FInventoryStack& Stack : Back)
+			{
+				Parts += FString::Printf(TEXT("%s\"%s %d\""), Parts.IsEmpty() ? TEXT("") : TEXT(","),
+					*GetNameSafe(Stack.Item.GetItemClass()), Stack.NumItems);
+			}
+			Result = FString::Printf(TEXT("{\"removed\":1,\"returned\":[%s]}"), *Parts);
 		});
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
