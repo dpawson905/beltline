@@ -2672,6 +2672,7 @@ namespace
 			TSubclassOf<AFGBuildable> Class = nullptr;
 			TSubclassOf<UFGRecipe> Recipe = nullptr;
 			int32 Index = INDEX_NONE, Times = 1;
+			FFactoryCustomizationData Look;
 			for (const auto& Kv : LW->GetAllLightweightBuildableInstances())
 			{
 				if (!Kv.Key || Kv.Key->GetName() != Name) continue;
@@ -2684,6 +2685,7 @@ namespace
 					Class = Kv.Key;
 					Index = i;
 					Recipe = D.BuiltWithRecipe;
+					Look = D.CustomizationData;
 					Times = FBuildableAccess::RefundTimes(Kv.Key.GetDefaultObject(), D.TypeSpecificData);
 				}
 			}
@@ -2696,6 +2698,8 @@ namespace
 			TArray<FInventoryStack> Back;
 			if (Inv && !Inv->GetNoBuildCost())
 			{
+				// The surface material and paint are paid on top of the piece itself.
+				Back = FFactoryCustomizationData::GetCustomizationRefunds(World, Look);
 				for (const FItemAmount& P : Recipe.GetDefaultObject()->GetIngredientsWithPartsCostMultiplier(World))
 				{
 					Back.Add(FInventoryStack(P.Amount * Times, P.ItemClass));

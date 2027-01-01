@@ -14,6 +14,6 @@ Our changes:
 - Only the host needs the mod.
 - `dismantle` returns the parts and whatever was inside.
 
-Tested in a Creative world: building, removing, giving items and power shards. **Not tested yet: paying, getting parts back, the depot and a second player.** Building it needs the Satisfactory modding tools: Visual Studio 2022,
+Tested in a Creative world: building, paying, removing, giving items and power shards. **Not tested yet: the depot and a second player.** Building it needs the Satisfactory modding tools: Visual Studio 2022,
 the custom Unreal Engine 5.6.1-CSS, Wwise and the SML starter project. See the
 [modding documentation](https://docs.ficsit.app/satisfactory-modding/latest/Development/BeginnersGuide/dependencies.html).
