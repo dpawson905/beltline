@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Check, Hammer, Undo2 } from 'lucide-react'
-import { Button } from '../components/UI'
+import { byHandSpeed } from './live'
+import { Button, Toggle } from '../components/UI'
 import { buildInGame, takeAway, type Found, type Outcome, type Progress } from '../desktop/game'
 
 // Stays while the app is open, so closing the window does not lose the way back.
@@ -16,7 +17,8 @@ export function InGame({ look, intro, ready }: Props) {
     [found, find] = useState<Found>(),
     [outcome, keep] = useState(last),
     [problem, fail] = useState(''),
-    [floor, leave] = useState(false)
+    [floor, leave] = useState(false),
+    [fast, speed] = useState(false)
   const stop = useRef<AbortController>(undefined)
   const finish = (o?: Outcome) => keep((last = o))
   async function run(job: () => Promise<void>) {
@@ -33,12 +35,13 @@ export function InGame({ look, intro, ready }: Props) {
     run(async () => {
       work('look')
       find(undefined)
+      speed(false)
       find(await look(work))
     })
   const build = () =>
     run(async () => {
       const halt = (stop.current = new AbortController())
-      const result = await buildInGame(found!.work, work, halt.signal)
+      const result = await buildInGame(found!.work, work, halt.signal, fast)
       stop.current = undefined
       find(undefined)
       finish(result)
@@ -50,6 +53,9 @@ export function InGame({ look, intro, ready }: Props) {
       leave(!outcome!.own)
       if (left.length) fail(`${left.length} pieces are still there. Remove them in the game.`)
     })
+  const speeds = found?.work.speeds ?? [],
+    needs = speeds.reduce((n, s) => n + s.needs, 0)
+  const todo = [...(found?.work.byHand ?? []), ...(fast ? [] : speeds.map(byHandSpeed))]
   const moving = typeof busy === 'object' ? busy : undefined
   return (
     <section className="bp-send bp-live">
@@ -99,9 +105,23 @@ export function InGame({ look, intro, ready }: Props) {
               ` The ground drops ${Math.round(found.slope)} m, so one side will float.`}
             {!found.own && ' You can only take the floor down in the game itself.'}
           </p>
-          {!!found.work.byHand.length && (
+          {found.shards?.unlocked && (
+            <div className="bp-speeds">
+              <p>
+                {speeds.length === 1 ? '1 machine runs' : `${speeds.length} machines run`} at another
+                speed than 100%.
+                {!!needs &&
+                  ` That takes ${needs} power ${needs === 1 ? 'shard' : 'shards'}. You have ${found.shards.have}.`}
+                {fast && needs > found.shards.have && ' The rest stay at 100% for now.'}
+              </p>
+              <Toggle value={fast} onChange={speed}>
+                {needs ? 'Use my shards' : 'Set these speeds'}
+              </Toggle>
+            </div>
+          )}
+          {!!todo.length && (
             <ul>
-              {found.work.byHand.map((t, i) => (
+              {todo.map((t, i) => (
                 <li key={i}>{t}</li>
               ))}
             </ul>

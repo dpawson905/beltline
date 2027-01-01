@@ -25,6 +25,8 @@ const DISMANTLE: &str = "dismantle";
 // Only our own mod does this well. The other one hides foundations from its list
 // but leaves them in the world.
 const REMOVE_FLOOR: &str = "lightweight_remove";
+const CLOCK: &str = "set_clock";
+const SHARDS: &str = "get_power_shards";
 const OURS: &str = "BeltlineLink";
 const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
@@ -144,7 +146,8 @@ fn exact(input: &Value) -> bool {
 fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
     match tool {
         DISMANTLE => exact(input),
-        REMOVE_FLOOR => ours && exact(input),
+        REMOVE_FLOOR | CLOCK => ours && exact(input),
+        SHARDS => ours,
         _ => ALLOWED.contains(&tool),
     }
 }

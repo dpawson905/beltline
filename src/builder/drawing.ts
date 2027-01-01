@@ -168,5 +168,5 @@ export function workForDrawing(tiles: Tile[]): Work {
       type,
     }
   })
-  return { steps, byHand: [] }
+  return { steps, byHand: [], speeds: [] }
 }

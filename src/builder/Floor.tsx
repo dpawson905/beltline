@@ -261,7 +261,7 @@ export function PartShape({
               {use === undefined ? '' : p.recipe ? fmt(use * 100, 0) + '%' : 'Pick recipe'}
             </text>
           )}
-          {(p.clock ?? 100) < 100 && (
+          {(p.clock ?? 100) !== 100 && (
             <text className="clock" textAnchor="middle" x={x0 + w / 2} y={z0 + 1.1}>
               {fmt(p.clock!, 1)}% clock
             </text>

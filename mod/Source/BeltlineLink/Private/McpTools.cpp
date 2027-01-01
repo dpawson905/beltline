@@ -30,6 +30,8 @@
 #include "Resources/FGBuildDescriptor.h"
 #include "Resources/FGResourceDescriptor.h"
 #include "Resources/FGResourceNode.h"
+#include "Resources/FGPowerShardDescriptor.h"
+#include "FGUnlockSubsystem.h"
 #include "Buildables/FGBuildableResourceExtractorBase.h"
 #include "FGBuildableSubsystem.h" // FNetConstructionID lives here
 #include "FGLightweightBuildableSubsystem.h"
@@ -2710,6 +2712,122 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	TSubclassOf<UFGPowerShardDescriptor> PowerShard()
+	{
+		return LoadClass<UFGPowerShardDescriptor>(nullptr,
+			TEXT("/Game/FactoryGame/Resource/Environment/Crystal/Desc_CrystalShard.Desc_CrystalShard_C"));
+	}
+	bool OverclockUnlocked(UWorld* World)
+	{
+		const AFGUnlockSubsystem* Unlocks = AFGUnlockSubsystem::Get(World);
+		return Unlocks && Unlocks->GetIsBuildingOverclockUnlocked();
+	}
+
+	// How many power shards the player owns, and whether overclocking is unlocked.
+	FMcpToolResult ToolPowerShards()
+	{
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, &Result]()
+		{
+			const TSubclassOf<UFGPowerShardDescriptor> Shard = PowerShard();
+			Result = FString::Printf(TEXT("{\"have\":%d,\"unlocked\":%s}"),
+				Shard ? Owned(World, PlayerInventory(World), Shard) : 0,
+				OverclockUnlocked(World) ? TEXT("true") : TEXT("false"));
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
+	// Puts power shards the player owns into the machine until it can reach this speed.
+	// Returns why it could not, or nothing.
+	FString AddShards(UWorld* World, AFGBuildableFactory* Machine, float Wanted)
+	{
+		APlayerController* PC = World->GetFirstPlayerController();
+		AFGCharacterPlayer* Char = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+		UFGInventoryComponent* Inv = Char ? Char->GetInventory() : nullptr;
+		const TSubclassOf<UFGPowerShardDescriptor> Shard = PowerShard();
+		const float Each = Shard ? UFGPowerShardDescriptor::GetBoostValue(Shard) : 0.f;
+		if (!Inv || Each <= 0.f) return TEXT("power shards not available");
+
+		const int32 Needed = FMath::CeilToInt((Wanted - Machine->GetCurrentMaxPotential()) / Each - KINDA_SMALL_NUMBER);
+		const int32 Have = Owned(World, Inv, Shard);
+		if (Have < Needed) return FString::Printf(TEXT("needs %d more power shards"), Needed - Have);
+
+		const int32 Short = Needed - Inv->GetNumItems(Shard);
+		if (Short > 0 && UFGInventoryLibrary::MoveItemFromCentralStorage(FItemAmount(Shard, Short), Inv) < Short)
+		{
+			return TEXT("inventory full");
+		}
+		// The game's own way of pasting settings onto a machine.
+		TMap<EPowerShardType, TPair<TSubclassOf<UFGPowerShardDescriptor>, float>> Goal;
+		Goal.Add(EPowerShardType::PST_Overclock, TPair<TSubclassOf<UFGPowerShardDescriptor>, float>(Shard, Wanted));
+		TMap<EPowerShardType, float> Reached;
+		Machine->TryFillPotentialInventory(Char, Goal, Reached, true);
+		const float* Possible = Reached.Find(EPowerShardType::PST_Overclock);
+		if (!Possible || *Possible < Wanted - KINDA_SMALL_NUMBER) return TEXT("the machine can't run this fast");
+		Reached.Empty();
+		Machine->TryFillPotentialInventory(Char, Goal, Reached, false);
+		return FString();
+	}
+
+	// Set the clock speed of the machine at x,y,z, with the player's power shards if it needs them.
+	FMcpToolResult ToolSetClock(const TSharedPtr<FJsonObject>& Args)
+	{
+		double X = 0, Y = 0, Z = 0, Percent = 0, R = 1.0;
+		if (!Args->TryGetNumberField(TEXT("x"), X) || !Args->TryGetNumberField(TEXT("y"), Y) || !Args->TryGetNumberField(TEXT("z"), Z) ||
+			!Args->TryGetNumberField(TEXT("percent"), Percent))
+		{
+			return {true, TEXT("{\"error\":\"arguments x,y,z,percent required\"}")};
+		}
+		Args->TryGetNumberField(TEXT("radius_m"), R);
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, X, Y, Z, Percent, R, &Result]()
+		{
+			if (!OverclockUnlocked(World))
+			{
+				Result = TEXT("{\"error\":\"overclocking is not unlocked yet\"}");
+				return;
+			}
+			const FVector Target(X * 100.0, Y * 100.0, Z * 100.0);
+			AFGBuildableFactory* Machine = nullptr;
+			double Best = FMath::Square(R * 100.0);
+			for (TActorIterator<AFGBuildableFactory> It(World); It; ++It)
+			{
+				if (!IsValid(*It) || !It->GetCanChangePotential()) continue;
+				const double Away = FVector::DistSquared(It->GetActorLocation(), Target);
+				if (Away > Best) continue;
+				Best = Away;
+				Machine = *It;
+			}
+			if (!Machine)
+			{
+				Result = TEXT("{\"error\":\"no machine in radius\"}");
+				return;
+			}
+			const float Wanted = Percent / 100.0;
+			if (Wanted > Machine->GetCurrentMaxPotential() + KINDA_SMALL_NUMBER)
+			{
+				const FString Why = AddShards(World, Machine, Wanted);
+				if (!Why.IsEmpty())
+				{
+					Result = FString::Printf(TEXT("{\"error\":\"%s\"}"), *Why);
+					return;
+				}
+			}
+			if (Wanted < Machine->GetCurrentMinPotential() || Wanted > Machine->GetCurrentMaxPotential() + KINDA_SMALL_NUMBER)
+			{
+				Result = TEXT("{\"error\":\"clock speed out of range\"}");
+				return;
+			}
+			Machine->SetPendingPotential(Wanted);
+			Result = FString::Printf(TEXT("{\"clock\":%.4f}"), Machine->GetPendingPotential() * 100.f);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
 	FMcpToolResult ToolTeleportPlayer(const TSharedPtr<FJsonObject>& Args)
 	{
 		double X = 0, Y = 0, Z = 0;
@@ -3220,6 +3338,8 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"lightweight_remove","description":"Remove the one foundation or wall of class name at x,y,z and return its parts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"name":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","name"]}},
+	{"name":"get_power_shards","description":"How many power shards the player owns (inventory and depot), and whether overclocking is unlocked.","inputSchema":{"type":"object","properties":{}}},
+	{"name":"set_clock","description":"Set the clock speed in percent of the machine at x,y,z. Uses the player's power shards when needed.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"percent":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z","percent"]}},
 	{"name":"spawn_buildable","description":"Spawn a buildable class directly (for special classes with no build recipe, e.g. Build_Hub_C). Args: query (exact class name preferred), x,y,z (meters), yaw (deg).","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"}},"required":["query"]}},
 	{"name":"move_buildable","description":"Move the nearest buildable whose class contains 'name' (from near_x/y/z within radius_m) to x,y,z. Useful for relocating stasis-parked buildables. Args: name, near_x,near_y,near_z, radius_m, x,y,z.","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"near_x":{"type":"number"},"near_y":{"type":"number"},"near_z":{"type":"number"},"radius_m":{"type":"number"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}},"required":["name","x","y","z"]}},
 )json";
@@ -3355,6 +3475,14 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("lightweight_remove"))
 	{
 		return ToolLightweightRemove(Args);
+	}
+	if (ToolName == TEXT("get_power_shards"))
+	{
+		return ToolPowerShards();
+	}
+	if (ToolName == TEXT("set_clock"))
+	{
+		return ToolSetClock(Args);
 	}
 	if (ToolName == TEXT("construct_test"))
 	{

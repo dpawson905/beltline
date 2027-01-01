@@ -14,6 +14,7 @@ const game = vi.hoisted(() => ({
   refuse: '' as string,
   asked: [] as string[],
   own: false,
+  shards: 0,
 }))
 vi.mock('../src/desktop/rust', () => ({
   call: async (name: string, request?: { tool: string; input: Input }) => {
@@ -50,6 +51,14 @@ vi.mock('../src/desktop/rust', () => ({
     }
     if (tool === 'set_recipe') return { recipeSet: true, product: input.product }
     if (tool === 'wire') return { built: 'Build_PowerLine', at: { x: 0, y: 0, z: 0 } }
+    if (tool === 'get_power_shards') return { have: game.shards, unlocked: true }
+    if (tool === 'set_clock') {
+      if (!game.things.some((t) => near(t, 1))) return { error: 'no machine in radius' }
+      const need = Math.max(0, Math.ceil((input.percent - 100) / 50))
+      if (need > game.shards) return { error: `needs ${need - game.shards} more power shards` }
+      game.shards -= need
+      return { clock: input.percent }
+    }
     if (tool !== 'dismantle' && !(game.own && tool === 'lightweight_remove'))
       throw new Error('Unexpected request.')
     const gone = game.things.findIndex(
@@ -67,7 +76,9 @@ const boards = lessons.map((l) => solutions(l))
 const home = { x: 0, y: 0, z: 0, turn: 0 }
 
 describe('building in the running game', () => {
-  beforeEach(() => Object.assign(game, { things: [], ground: 1.23, refuse: '', asked: [], own: false }))
+  beforeEach(() =>
+    Object.assign(game, { things: [], ground: 1.23, refuse: '', asked: [], own: false, shards: 0 }),
+  )
 
   it.each(boards.map((b) => [b.name, b] as const))(
     'puts %s where the blueprint has it',
@@ -163,13 +174,36 @@ describe('building in the running game', () => {
   it('also removes the floor with our own mod', async () => {
     game.own = true
     const b = structuredClone(boards.at(-1)!)
+    b.parts.forEach((p) => delete p.clock)
     b.parts.find((p) => isMachine(p.type))!.clock = 150
     const { work } = await survey(b)
-    // Clock speeds stay with the player.
-    expect(work.byHand.join()).toContain('150%')
+    expect(work.speeds).toHaveLength(1)
     const result = await buildInGame(work, () => {}, new AbortController().signal)
     expect(game.things.some((t) => t.type.includes('Foundation'))).toBe(true)
     expect(await takeAway(result.made, () => {})).toEqual([])
     expect(game.things).toEqual([])
+  })
+
+  it('sets clock speeds only when asked, as far as the power shards go', async () => {
+    const b = structuredClone(boards.at(-1)!)
+    b.parts.forEach((p) => delete p.clock)
+    b.parts
+      .filter((p) => isMachine(p.type))
+      .slice(0, 3)
+      .forEach((p, i) => (p.clock = [200, 50, 110][i]))
+    for (const [use, left, byHand] of [
+      [false, 2, 3],
+      [true, 0, 1],
+    ] as const) {
+      Object.assign(game, { things: [], own: true, shards: 2 })
+      const { work, shards } = await survey(b)
+      expect(shards).toEqual({ have: 2, unlocked: true })
+      expect(work.speeds.map((s) => s.needs)).toEqual([2, 0, 1])
+      const r = await buildInGame(work, () => {}, new AbortController().signal, use)
+      expect(game.shards).toBe(left)
+      const list = r.byHand.filter((t) => t.includes('clock speed'))
+      expect(list).toHaveLength(byHand)
+      if (use) expect(list[0]).toMatch(/110%.*needs 1 more power shard/)
+    }
   })
 })

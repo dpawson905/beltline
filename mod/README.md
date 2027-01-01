@@ -9,6 +9,7 @@ Our changes:
 - Building is paid from the inventory and the Dimensional Depot, in the order the player chose.
 - Only unlocked buildings can be built.
 - `lightweight_remove` really removes a foundation or wall, and returns its parts.
+- `set_clock` sets a machine's clock speed, with power shards you carry or keep in the depot.
 - `dismantle` returns the parts and whatever was inside.
 
 **It compiles, but has not been tested in the game yet.** Building it needs the Satisfactory modding tools: Visual Studio 2022,

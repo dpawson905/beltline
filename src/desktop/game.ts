@@ -1,4 +1,13 @@
-import { inside, siteAhead, soundings, workFor, type Site, type Step, type Work } from '../builder/live'
+import {
+  byHandSpeed,
+  inside,
+  siteAhead,
+  soundings,
+  workFor,
+  type Site,
+  type Step,
+  type Work,
+} from '../builder/live'
 import { sizeOf, type Board } from '../builder/workshop'
 import { middle, rowsOf, spotsOf, tilesOf, workForDrawing, type Drawing } from '../builder/drawing'
 import { call } from './rust'
@@ -33,7 +42,9 @@ async function patiently(step: Step) {
 type Made = Spot & { type: string; floor?: boolean }
 export type Progress = { done: number; of: number; label: string }
 export type Outcome = { made: Made[]; byHand: string[]; missed: number; stopped?: string; own: boolean }
-export type Found = { work: Work; slope: number; own: boolean }
+export type Found = { work: Work; slope: number; own: boolean; shards?: Shards }
+// Only our own mod can set clock speeds.
+export type Shards = { have: number; unlocked: boolean }
 const ownMod = () => call<boolean>('own_mod')
 
 // Looks at the ground in front of the player without changing anything.
@@ -68,7 +79,9 @@ export async function survey(b: Board): Promise<Found & { site: Site }> {
   for (const s of work.steps)
     if (s.type?.includes('Foundation') && s.at!.z < site.z + 1)
       await ask(s.tool, { ...s.input, dry_run: true })
-  return { site, work, slope: top - low, own }
+  const shards =
+    own && work.speeds.length ? ((await ask('get_power_shards')) as unknown as Shards) : undefined
+  return { site, work, slope: top - low, own, shards }
 }
 
 // The same for something drawn on the map.
@@ -141,7 +154,12 @@ const remains = (step: Step, answer: Answer, own: boolean): Made | undefined =>
       : { ...(answer.at as Spot), type: String(answer.built) }
     : undefined
 
-export async function buildInGame(work: Work, tell: (p: Progress) => void, signal: AbortSignal) {
+export async function buildInGame(
+  work: Work,
+  tell: (p: Progress) => void,
+  signal: AbortSignal,
+  setSpeeds = false,
+) {
   const own = await ownMod()
   const made: Made[] = [],
     missed: string[] = []
@@ -165,9 +183,22 @@ export async function buildInGame(work: Work, tell: (p: Progress) => void, signa
       missed.push(step.label)
     }
   }
+  const slow: string[] = []
+  for (const s of work.speeds) {
+    let why = ''
+    if (setSpeeds && !stopped)
+      try {
+        tell({ done: work.steps.length, of: work.steps.length, label: s.label })
+        await ask(s.tool, s.input)
+        continue
+      } catch (e) {
+        why = ` (${(e as Error).message})`
+      }
+    slow.push(byHandSpeed(s) + why)
+  }
   return {
     made,
-    byHand: [...missed, ...work.byHand],
+    byHand: [...missed, ...work.byHand, ...slow],
     missed: missed.length,
     stopped,
     own,

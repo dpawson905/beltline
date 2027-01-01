@@ -1039,3 +1039,9 @@ input.bp-name:focus {
   width: 100%;
   accent-color: var(--accent);
 }
+.bp-speeds {
+  margin: 0.8rem 0;
+}
+.bp-speeds .toggle {
+  margin-top: 0.4rem;
+}

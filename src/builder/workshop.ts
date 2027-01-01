@@ -32,6 +32,9 @@ export type PathPoint = [x: number, z: number, raised: 0 | 1]
 export type PortRef = { part: string; port: number }
 export type Belt = { id: string; from: PortRef; to: PortRef; tier: number; path?: PathPoint[] }
 export type Goal = { item: string; rate: number }
+// In percent, with three power shards.
+export const FASTEST = 250
+export const shardsFor = (clock = 100) => Math.max(0, Math.ceil((clock - 100) / 50 - 1e-6))
 export type Want = { recipe: string; count: number; clock: number }
 export type Board = {
   name: string
@@ -328,7 +331,7 @@ export function readBoard(value: unknown): Board {
     if (p.recipe !== undefined && !builderRecipes.some((r) => r.id === p.recipe && r.machine === p.type))
       return bad()
     if (p.item !== undefined && (!Object.hasOwn(items, p.item) || items[p.item].fluid)) return bad()
-    if (p.clock !== undefined && (!amount(p.clock, 100) || p.clock < 1)) return bad()
+    if (p.clock !== undefined && (!amount(p.clock, FASTEST) || p.clock < 1)) return bad()
     if (p.rate !== undefined && !amount(p.rate, 1200)) return bad()
     if (p.type === LIFT && (!whole(p.to, 1, b.floors) || !whole(p.exit ?? 0, 0, 3))) return bad()
     const { id, type, x, z, turn, floor, recipe, clock, item, rate, to, exit } = p

@@ -14,10 +14,12 @@ import {
   INPUT,
   isEdge,
   isMachine,
+  FASTEST,
   labelOf,
   LIFT,
   portsOf,
   ratesOf,
+  shardsFor,
   type Belt,
   type Board,
   type Part,
@@ -155,13 +157,18 @@ export function PartDetails({
               <AmountInput
                 label="Clock speed"
                 min={1}
-                max={100}
+                max={FASTEST}
                 value={p.clock ?? 100}
                 onChange={(n) => change({ ...p, clock: n === 100 ? undefined : n! })}
                 suffix="%"
               />
             </div>
           </div>
+          {shardsFor(p.clock) > 0 && (
+            <p className="muted">
+              Takes {shardsFor(p.clock)} power {shardsFor(p.clock) === 1 ? 'shard' : 'shards'}.
+            </p>
+          )}
           {rates.output && (
             <div className="bp-rates">
               {Object.entries(rates.inputs).map(([id, n]) => (

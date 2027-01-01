@@ -12,6 +12,7 @@ import {
   LIFT,
   OUTPUT,
   portsOf,
+  shardsFor,
   sizeOf,
   slabTiles,
   spin,
@@ -24,7 +25,7 @@ import {
 export type Site = { x: number; y: number; z: number; turn: number }
 type Spot = { x: number; y: number; z: number }
 export type Step = {
-  tool: 'build' | 'build_belt' | 'wire' | 'set_recipe'
+  tool: 'build' | 'build_belt' | 'wire' | 'set_recipe' | 'set_clock'
   label: string
   input: Record<string, unknown>
   // Without these the rest has nothing to stand on.
@@ -35,7 +36,10 @@ export type Step = {
   type?: string
   product?: string
 }
-export type Work = { steps: Step[]; byHand: string[] }
+// Clock speeds are a choice, because they can use up power shards.
+export type Speed = Step & { needs: number }
+export type Work = { steps: Step[]; byHand: string[]; speeds: Speed[] }
+export const byHandSpeed = (s: Speed) => 'Set the clock speed: ' + s.label
 
 const FOUNDATION = 'Build_Foundation_8x1_01_C',
   POLE = 'Build_PowerPoleMk1_C'
@@ -97,7 +101,7 @@ export function workFor(source: Board, site: Site): Work {
     })
   }
   const { poles } = wirePoles(b)
-  const clocks: string[] = [],
+  const speeds: Speed[] = [],
     check: string[] = [],
     choose: string[] = []
   // From the ground up, because the mod looks for a floor from above.
@@ -122,7 +126,13 @@ export function workFor(source: Board, site: Site): Work {
           product,
         })
       if (help === 'check') check.push(byRecipe.get(p.recipe)!.name)
-      if ((p.clock ?? 100) !== 100) clocks.push(`${labelOf(p)} to ${fmt(p.clock!)}%`)
+      if ((p.clock ?? 100) !== 100)
+        speeds.push({
+          tool: 'set_clock',
+          label: `${labelOf(p)} to ${fmt(p.clock!)}%`,
+          input: { ...at, percent: p.clock, radius_m: 1 },
+          needs: shardsFor(p.clock),
+        })
     }
     for (const p of poles)
       if (p.floor === floor) build(POLE, 'Power pole', place(p.x, p.z, floorOf(floor)), 0, false)
@@ -194,6 +204,5 @@ export function workFor(source: Board, site: Site): Work {
   if (poles.length) byHand.push('Connect one power line to any pole')
   if (choose.length) byHand.push('Choose the recipe of: ' + [...new Set(choose)].join(', '))
   if (check.length) byHand.push('Check that the recipe is: ' + [...new Set(check)].join(', '))
-  if (clocks.length) byHand.push('Set the clock speed: ' + clocks.join(', '))
-  return { steps, byHand }
+  return { steps, byHand, speeds }
 }

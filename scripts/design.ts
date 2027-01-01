@@ -92,7 +92,8 @@ export async function designBlueprint(
       const path = (data.recipePaths as Record<string, string>)[p.recipe!]
       if (!path) throw new DesignError('That recipe cannot be written yet.')
       b.setRecipe(actor, path)
-      b.setClock(actor, (p.clock ?? 100) / 100)
+      // A file cannot bring its own power shards.
+      b.setClock(actor, Math.min(100, p.clock ?? 100) / 100)
     }
     for (const port of ports)
       ends.set(key(p.id, port.ref.port), {

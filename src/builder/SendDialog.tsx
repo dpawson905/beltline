@@ -8,7 +8,7 @@ import { InGame } from './InGame'
 import { survey } from '../desktop/game'
 import { designZip, listSessions, makeFile, sendToGame } from './file'
 import type { Lock as Need } from './unlocks'
-import { materialsOf, sizeOf, type Board } from './workshop'
+import { materialsOf, shardsFor, sizeOf, type Board } from './workshop'
 
 export function SendDialog({
   board,
@@ -154,6 +154,11 @@ export function SendDialog({
           <FileJson /> Design copy
         </Button>
       </div>
+      {board.parts.some((p) => shardsFor(p.clock)) && (
+        <p>
+          In a blueprint file, machines above 100% start at 100%. Add the power shards after placing it.
+        </p>
+      )}
       <p className="fine">
         Blueprint files are experimental. Each one is read back and its connections checked, but try it
         in a test session first.
