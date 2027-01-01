@@ -32,7 +32,7 @@ jobs:
             [
               { "name": "windows", "os": "windows-2025", "config": "--config src-tauri/reader.json --features fast" },
               { "name": "linux", "os": "ubuntu-24.04", "config": "--config src-tauri/reader.json --features fast" },
-              { "name": "mac", "os": "macos-26", "config": "--target universal-apple-darwin" }
+              { "name": "mac", "os": "macos-26-intel", "config": "--target universal-apple-darwin" }
             ]
         run: echo "list=$(jq -c --arg only "$ONLY" 'map(select($only == "all" or .name == $only))' <<< "$ALL")" >> "$GITHUB_OUTPUT"
   build:
