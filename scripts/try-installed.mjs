@@ -12,6 +12,7 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const run = (program, args, options = {}) =>
   execFileSync(program, args, { stdio: 'inherit', ...options })
 mkdirSync('screens', { recursive: true })
+const powershell = (command) => run('powershell', ['-NoProfile', '-Command', command])
 const windowsApp = join(process.env.LOCALAPPDATA ?? '', 'Beltline', 'beltline.exe')
 
 function open(program, args = [], env = {}) {
@@ -29,7 +30,7 @@ async function look(name, app, shoot) {
 }
 
 // The page inside the Windows app can be driven like a browser.
-async function page() {
+async function page(app) {
   const { chromium } = await import('@playwright/test')
   for (let i = 0; i < 60; i++) {
     const browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null)
@@ -38,7 +39,13 @@ async function page() {
     await browser?.close()
     await wait(1000)
   }
-  throw new Error('The app did not show its window.')
+  powershell(
+    "Get-CimInstance Win32_Process -Filter \"Name like '%beltline%' or Name like '%webview2%'\" | Format-List ProcessId,CommandLine; Get-NetTCPConnection -State Listen -LocalPort 9222 -ErrorAction SilentlyContinue",
+  )
+  powershell(
+    `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save('${resolve('screens/windows-failed.png')}')`,
+  )
+  throw new Error('The app did not show its window. Ended: ' + app?.ended)
 }
 const debug = {
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --remote-allow-origins=*',
@@ -52,7 +59,7 @@ const shownVersion = async (p) => {
 if (what === 'windows') {
   run(resolve('installers/Beltline-windows-setup.exe'), ['/S'])
   const app = open(windowsApp, [], debug)
-  const { browser, page: p } = await page()
+  const { browser, page: p } = await page(app)
   await p.getByRole('heading', { name: 'Welcome to Beltline' }).waitFor()
   await p.screenshot({ path: 'screens/windows-start.png' })
   const shown = await shownVersion(p)
@@ -94,7 +101,7 @@ if (what === 'linux') {
   await look('linux-deb', deb, shoot)
   deb.kill()
   // Fedora needs its own system.
-  const script = `dnf install -y /in/Beltline-linux.rpm xorg-x11-server-Xvfb ImageMagick procps-ng >/tmp/dnf.log 2>&1 || { tail -30 /tmp/dnf.log; exit 1; }
+  const script = `dnf install -y /in/Beltline-linux.rpm xorg-x11-server-Xvfb ImageMagick procps-ng dbus-daemon >/tmp/dnf.log 2>&1 || { tail -30 /tmp/dnf.log; exit 1; }
     Xvfb :98 -screen 0 1440x900x24 & sleep 2; export DISPLAY=:98
     dbus-run-session beltline & sleep 20
     import -window root /screens/linux-rpm.png; pgrep -x beltline`
@@ -130,8 +137,7 @@ if (what === 'update') {
   }
   gh('release', 'download', before, '--pattern', 'Beltline-windows-setup.exe', '--dir', 'before')
   run(resolve('before/Beltline-windows-setup.exe'), ['/S'])
-  open(windowsApp, [], debug)
-  const first = await page()
+  const first = await page(open(windowsApp, [], debug))
   const button = first.page.getByRole('status').getByRole('button', { name: 'Restart to update' })
   await button.waitFor({ timeout: 120_000 })
   await first.page.screenshot({ path: 'screens/update-offered.png' })

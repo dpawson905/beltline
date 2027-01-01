@@ -55,13 +55,13 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: 1
       - name: Collect the files
         run: node scripts/release.mjs collect
+      - uses: actions/upload-artifact@v7
+        with: { name: 'installers-${{ matrix.name }}', path: installers/, if-no-files-found: error }
       - name: Install and open it
         run: node scripts/try-installed.mjs ${{ matrix.name }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: 'screens-${{ matrix.name }}', path: screens/, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v7
-        with: { name: 'installers-${{ matrix.name }}', path: installers/, if-no-files-found: error }
   publish:
     needs: [checks, build]
     if: github.ref_type == 'tag'
