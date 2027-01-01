@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.1
+
+- The welcome page now offers to set up the pictures and the map too.
+
 ## 0.1.0
 
 The first version you can install, for Windows, Linux and Mac.

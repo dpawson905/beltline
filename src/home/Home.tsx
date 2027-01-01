@@ -305,6 +305,7 @@ export default function Home({
                 <Blocks /> Build a blueprint
               </Button>
             </div>
+            <SetupHint open={onSetup} />
             {error && (
               <Button onClick={refresh}>
                 <RotateCcw /> Try again

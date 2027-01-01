@@ -7,7 +7,34 @@ on:
 permissions:
   contents: read
 jobs:
+  # A push only checks the parts it touched. A release checks everything.
+  changed:
+    runs-on: ubuntu-24.04
+    outputs:
+      screens: ${{ steps.look.outputs.screens }}
+      rust: ${{ steps.look.outputs.rust }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: look
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = branch ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" HEAD)
+          else
+            files=everything
+          fi
+          part() {
+            if [ "$files" = everything ] || grep -qE "$2" <<< "$files"; then echo "$1=yes"; else echo "$1=no"; fi >> "$GITHUB_OUTPUT"
+          }
+          part screens '^(src|tests|scripts|mcp|public|\.github)/|^[^/]+\.(json|ts|mjs|html|md)$'
+          # The same rules exist in both languages, so a change to either compares them.
+          part rust '^(src-tauri|src/core|src/world|src/inventory|src/desktop|\.github)/|^tests/rust|^package'
+          cat "$GITHUB_OUTPUT"
   screens:
+    needs: changed
+    if: needs.changed.outputs.screens == 'yes'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -19,6 +46,8 @@ jobs:
       - run: npx vitest run
       - run: npm run mcp:smoke
   rust:
+    needs: changed
+    if: needs.changed.outputs.rust == 'yes'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

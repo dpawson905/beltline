@@ -34,8 +34,8 @@ tauri-plugin-updater = "2"
 uuid = { version = "1", features = ["v4"] }
 
 [profile.release]
-codegen-units = 1
-lto = true
+# A full lto takes twice as long to build and is not noticeably faster to use.
+lto = "thin"
 strip = true
 
 # Reading a big save would take a second without this.

@@ -1,26 +1,46 @@
 # Push a tag like v0.2.0 to build, try and publish a new version. Installed apps
-# find it by themselves. Run by hand, this only builds and tries the installers.
+# find it by themselves. Run by hand, this only builds and tries the installers, for
+# one system if you like: gh workflow run release.yml -f system=windows
 name: Release
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      system:
+        type: choice
+        options: [all, windows, linux, mac]
+        default: all
 permissions:
   contents: read
 concurrency:
-  group: release
+  group: release-${{ github.ref }}-${{ inputs.system }}
 jobs:
   checks:
+    if: github.ref_type == 'tag'
     uses: ./.github/workflows/checks.yml
+  systems:
+    runs-on: ubuntu-24.04
+    outputs:
+      list: ${{ steps.pick.outputs.list }}
+    steps:
+      - id: pick
+        env:
+          ONLY: ${{ inputs.system || 'all' }}
+          # Linux uses the oldest system still supported, so the result also runs on newer ones.
+          ALL: |
+            [
+              { "name": "windows", "os": "windows-2025", "config": "--config src-tauri/reader.json --features fast" },
+              { "name": "linux", "os": "ubuntu-24.04", "config": "--config src-tauri/reader.json --features fast" },
+              { "name": "mac", "os": "macos-26", "config": "--target universal-apple-darwin" }
+            ]
+        run: echo "list=$(jq -c --arg only "$ONLY" 'map(select($only == "all" or .name == $only))' <<< "$ALL")" >> "$GITHUB_OUTPUT"
   build:
+    needs: systems
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: windows, os: windows-2025, config: --config src-tauri/reader.json --features fast }
-          # The oldest system still supported, so the result also runs on newer ones.
-          - { name: linux, os: ubuntu-24.04, config: --config src-tauri/reader.json --features fast }
-          - { name: mac, os: macos-26, config: --target universal-apple-darwin }
+        include: ${{ fromJSON(needs.systems.outputs.list) }}
     name: build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     defaults:

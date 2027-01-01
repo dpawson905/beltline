@@ -100,6 +100,8 @@ Keep the server on loopback and use the same origin each time. Browsers store pr
 
 **Publish a new version.** Describe it in `CHANGELOG.md`, raise `version` in `package.json`, commit, then push a tag with the same number, such as `v0.2.0`. GitHub runs the checks, builds all installers, installs and opens each of them, then publishes. Every update is signed with a key kept in the repository's secrets. Installed apps refuse anything else, so keep the backup of that key safe.
 
+A normal push only checks the parts it changed. To try an installer without publishing, run `gh workflow run release.yml -f system=windows`, or `linux`, `mac` or `all`.
+
 Map tiles are stored as AVIF, which the web view on many Linux systems cannot open. Rust opens them everywhere. Building with `--features fast` speeds that up and needs the [nasm](https://nasm.us) assembler.
 
 ### Use your installed game files
