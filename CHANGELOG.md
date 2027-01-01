@@ -1,5 +1,10 @@
 # Changes
 
+## Next
+
+- **Build in game** (experimental): blueprints appear in your running game. It needs the Satisfactory MCP Server mod.
+- Draw platforms and roads on the map and build them in the game. Roads follow the ground with ramps.
+
 ## 0.1.1
 
 - The welcome page now offers to set up the pictures and the map too.

@@ -1,16 +1,21 @@
 import { useRef, useState } from 'react'
 import { Check, Hammer, Undo2 } from 'lucide-react'
 import { Button } from '../components/UI'
-import { buildInGame, survey, takeAway, type Outcome, type Progress } from '../desktop/game'
+import { buildInGame, takeAway, type Outcome, type Progress } from '../desktop/game'
 import type { Work } from './live'
-import { sizeOf, type Board } from './workshop'
 
 // Stays while the app is open, so closing the window does not lose the way back.
 let last: Outcome | undefined
 
-export function InGame({ board, ready }: { board: Board; ready: boolean }) {
+type Found = { work: Work; slope: number }
+type Props = {
+  look: (tell: (p: Progress) => void) => Promise<Found>
+  intro: string
+  ready: boolean
+}
+export function InGame({ look, intro, ready }: Props) {
   const [busy, work] = useState<Progress | 'look'>(),
-    [found, find] = useState<{ work: Work; slope: number }>(),
+    [found, find] = useState<Found>(),
     [outcome, keep] = useState(last),
     [problem, fail] = useState(''),
     [floor, leave] = useState(false)
@@ -26,11 +31,11 @@ export function InGame({ board, ready }: { board: Board; ready: boolean }) {
     }
     work(undefined)
   }
-  const look = () =>
+  const check = () =>
     run(async () => {
       work('look')
       find(undefined)
-      find(await survey(board))
+      find(await look(work))
     })
   const build = () =>
     run(async () => {
@@ -65,7 +70,7 @@ export function InGame({ board, ready }: { board: Board; ready: boolean }) {
             <p className="problem">It stopped early. {outcome.stopped}</p>
           ) : (
             <p className="bp-sent" role="status">
-              <Check /> Built in front of you
+              <Check /> Built
               {outcome.missed ? `, except ${outcome.missed} belts, wires or settings.` : '.'}
             </p>
           )}
@@ -85,13 +90,13 @@ export function InGame({ board, ready }: { board: Board; ready: boolean }) {
                 <Undo2 /> Remove machines and belts
               </Button>
             )}
-            <Button onClick={() => finish(undefined)}>Keep it</Button>
+            <Button onClick={() => finish(undefined)}>{outcome.made.length ? 'Keep it' : 'Done'}</Button>
           </div>
         </>
       ) : found ? (
         <>
           <p>
-            {found.work.steps.length} steps, right in front of you.
+            {found.work.steps.length} steps.
             {found.slope > 4 &&
               ` The ground drops ${Math.round(found.slope)} m, so one side will float.`}
           </p>
@@ -111,11 +116,8 @@ export function InGame({ board, ready }: { board: Board; ready: boolean }) {
         </>
       ) : (
         <>
-          <p>
-            Face an open area of {sizeOf(board)} × {sizeOf(board)} m. Use a new Creative world, because
-            this is experimental.
-          </p>
-          <Button className="full" disabled={!ready || !!busy} onClick={() => void look()}>
+          <p>{intro}</p>
+          <Button className="full" disabled={!ready || !!busy} onClick={() => void check()}>
             <Hammer /> {busy ? 'Looking at the ground…' : 'Check the spot'}
           </Button>
         </>

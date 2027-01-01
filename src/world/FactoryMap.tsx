@@ -22,7 +22,7 @@ import { paintLandmarks } from './realistic'
 import { type Terrain, paintTerrain, paintGrid, useTiles } from './atlas'
 
 export type Cursor = ReturnType<typeof pointer>
-export type MapTool = 'inspect' | 'measure' | 'walk' | 'site' | 'area'
+export type MapTool = 'inspect' | 'measure' | 'walk' | 'site' | 'area' | 'draw'
 export type Overlay = (
   c: CanvasRenderingContext2D,
   k: number,
@@ -705,7 +705,7 @@ function BlueprintCanvas({
     tool,
     overlay,
     marker,
-    tool === 'measure' || tool === 'site' || tool === 'area' ? at : null,
+    tool === 'measure' || tool === 'site' || tool === 'area' || tool === 'draw' ? at : null,
   ])
   const id = hover && productOf(hover)
   const interval = gridPitch(k)

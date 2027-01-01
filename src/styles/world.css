@@ -1429,3 +1429,10 @@ dialog:has(.home-spot) {
 .setup-row .toggle {
   margin-top: 0.6rem;
 }
+.draw-panel .tabs,
+.draw-panel .select {
+  margin-top: 0.6rem;
+}
+.draw-panel .bp-live {
+  margin-top: 0.8rem;
+}

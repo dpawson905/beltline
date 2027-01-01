@@ -5,9 +5,10 @@ import { download, saveText } from '../core/export'
 import { Button, Modal, Select } from '../components/UI'
 import { isDesktop } from '../core/desktop'
 import { InGame } from './InGame'
+import { survey } from '../desktop/game'
 import { designZip, listSessions, makeFile, sendToGame } from './file'
 import type { Lock as Need } from './unlocks'
-import { materialsOf, type Board } from './workshop'
+import { materialsOf, sizeOf, type Board } from './workshop'
 
 export function SendDialog({
   board,
@@ -112,7 +113,13 @@ export function SendDialog({
           </p>
         )}
       </section>
-      {isDesktop && <InGame board={board} ready={ready} />}
+      {isDesktop && (
+        <InGame
+          look={() => survey(board)}
+          ready={ready}
+          intro={`Face an open area of ${sizeOf(board)} × ${sizeOf(board)} m. Use a new Creative world, because this is experimental.`}
+        />
+      )}
       <div className="bp-buttons">
         <Button
           disabled={!ready}

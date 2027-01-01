@@ -9,6 +9,7 @@ import {
   Earth,
   Focus,
   Mountain,
+  PenLine,
   Ruler,
   ArrowDownRight,
   ArrowUpLeft,
@@ -46,6 +47,8 @@ import { FactoryMap, type Cursor, type MapTool, type MapDetail } from './Factory
 import { Railway, GoTo } from './Railway'
 import { LocalSaves } from './LocalSaves'
 import { siteGeometry } from './blueprintSite'
+import { DrawPanel, useDrawing } from './DrawPanel'
+import { isDesktop } from '../core/desktop'
 import { SiteList, SiteTools, siteFrame, useSites, type SiteRequest } from './Siting'
 import { ResourceInfo, ResourceSurvey } from './ResourcesPanel'
 import { projectToScene } from './site'
@@ -577,6 +580,7 @@ export default function Explorer({
   const decked = filters.foundations ?? (mode === 'map' && bg === 'real')
   const areas = useAreas(world)
   const scope = areas.scope
+  const draw = useDrawing()
   const shelf = useSites(world, atlas, restricted, project)
   const source = useMemo(() => {
     const p = safePlan(project).plan
@@ -699,6 +703,10 @@ export default function Explorer({
       areas.review(area)
       tape([])
       selectTool('inspect')
+      return
+    }
+    if (tool === 'draw') {
+      draw.click(spot)
       return
     }
     if (tool === 'site') {
@@ -1477,7 +1485,10 @@ export default function Explorer({
             overlay={
               checking || storageStop
                 ? undefined
-                : areas.overlay(shelf.overlay, tool === 'area' ? measure[0] : undefined)
+                : areas.overlay(
+                    tool === 'draw' ? draw.overlay : shelf.overlay,
+                    tool === 'area' ? measure[0] : undefined,
+                  )
             }
           />
           {!checking && !storageStop && !without && (
@@ -1542,6 +1553,20 @@ export default function Explorer({
                   <MapPinned />
                 </IconButton>
               )}
+              {isDesktop && world.source !== 'blueprint' && (
+                <IconButton
+                  label="Draw a platform or road"
+                  aria-pressed={tool === 'draw'}
+                  onClick={() => {
+                    shelf.cancel()
+                    draw.clear()
+                    setGrid(true)
+                    selectTool(tool === 'draw' ? 'inspect' : 'draw')
+                  }}
+                >
+                  <PenLine />
+                </IconButton>
+              )}
               <IconButton
                 label="Street view"
                 disabled={terrain.loading && bg !== 'plain'}
@@ -1571,6 +1596,7 @@ export default function Explorer({
               </IconButton>
             </div>
           )}
+          {tool === 'draw' && <DrawPanel draw={draw} onClose={() => selectTool('inspect')} />}
           {tool === 'area' && (
             <div className="trace-note surface row">
               {measure.length ? 'Select the opposite corner' : 'Select the first corner of your factory'}

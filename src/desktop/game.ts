@@ -1,5 +1,6 @@
 import { inside, siteAhead, soundings, workFor, type Site, type Step, type Work } from '../builder/live'
 import { sizeOf, type Board } from '../builder/workshop'
+import { middle, rowsOf, spotsOf, tilesOf, workForDrawing, type Drawing } from '../builder/drawing'
 import { call } from './rust'
 
 type Answer = Record<string, unknown> & { error?: string; reasons?: string }
@@ -65,6 +66,53 @@ export async function survey(b: Board): Promise<{ site: Site; work: Work; slope:
     if (s.type?.includes('Foundation') && s.at!.z < site.z + 1)
       await ask(s.tool, { ...s.input, dry_run: true })
   return { site, work, slope: top - low }
+}
+
+// The same for something drawn on the map.
+export async function surveyDrawing(d: Drawing, tell: (p: Progress) => void) {
+  const spots = spotsOf(d),
+    cells = rowsOf(d).flatMap((r) => r.cells.map(middle))
+  const heights = new Map<string, number>()
+  const far = 'The game has not loaded the land there. Walk closer and try again.'
+  const center = {
+    x: cells.reduce((n, c) => n + c.x, 0) / cells.length,
+    y: cells.reduce((n, c) => n + c.y, 0) / cells.length,
+  }
+  const reach = Math.max(...cells.map((c) => Math.hypot(c.x - center.x, c.y - center.y))) + 12
+  const me = (await ask('get_player_state')).positionMeters as Spot
+  if (Math.hypot(me.x - center.x, me.y - center.y) > reach + 300) throw new Error(far)
+  for (const [i, s] of spots.entries()) {
+    tell({ done: i, of: spots.length, label: 'Measuring the ground' })
+    const z = (await ask('get_ground_z', s)).groundZ_m
+    if (typeof z !== 'number') throw new Error(far)
+    heights.set(`${s.x},${s.y}`, z)
+  }
+  const all = [...heights.values()],
+    low = Math.min(...all),
+    top = Math.max(...all)
+  const mid = (low + top) / 2
+  const radius_m = Math.hypot(reach, (top - low) / 2 + 20)
+  const near = await ask('find_buildables', {
+    near_x: center.x,
+    near_y: center.y,
+    near_z: mid,
+    radius_m,
+    limit: 5000,
+  })
+  const slabs = await ask('lightweight_list', { ...center, z: mid, radius_m })
+  const onIt = (things: unknown, edge: number) =>
+    (things as Spot[]).some((t) =>
+      cells.some((c) => Math.max(Math.abs(t.x - c.x), Math.abs(t.y - c.y)) < edge),
+    )
+  // Another foundation may touch it, but not overlap.
+  if (onIt(near.items, 6) || onIt(slabs.items, 7.5))
+    throw new Error('Something is already built there. Draw around it.')
+  const work = workForDrawing(tilesOf(d, (x, y) => heights.get(`${x},${y}`)!))
+  for (const [i, s] of work.steps.entries()) {
+    tell({ done: i, of: work.steps.length, label: 'Checking each foundation' })
+    await ask(s.tool, { ...s.input, dry_run: true })
+  }
+  return { work, slope: d.kind === 'platform' ? top - low : 0 }
 }
 
 function check(step: Step, answer: Answer) {
