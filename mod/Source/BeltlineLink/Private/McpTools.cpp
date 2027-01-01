@@ -2888,7 +2888,7 @@ namespace
 
 		const int32 Needed = FMath::CeilToInt((Wanted - Machine->GetCurrentMaxPotential()) / Each - KINDA_SMALL_NUMBER);
 		const int32 Have = Owned(World, Inv, Shard);
-		if (Have < Needed) return FString::Printf(TEXT("needs %d more power shards"), Needed - Have);
+		if (Have < Needed) return FString::Printf(TEXT("needs %d more power shard%s"), Needed - Have, Needed - Have == 1 ? TEXT("") : TEXT("s"));
 
 		const int32 Short = Needed - Inv->GetNumItems(Shard);
 		if (Short > 0 && UFGInventoryLibrary::MoveItemFromCentralStorage(FItemAmount(Shard, Short), Inv) < Short)
