@@ -109,7 +109,7 @@ export function DrawPanel({
         key={JSON.stringify(d)}
         look={(tell) => surveyDrawing(d, tell)}
         ready={ready && !problem}
-        intro="Stand near it in the game. Floors can't be removed from here yet, so try it in a test world first."
+        intro="Stand near it in the game. This is experimental, so try it in a test world first."
       />
     </aside>
   )

@@ -13,9 +13,12 @@ const game = vi.hoisted(() => ({
   ground: 0,
   refuse: '' as string,
   asked: [] as string[],
+  own: false,
 }))
 vi.mock('../src/desktop/rust', () => ({
-  call: async (_: string, { tool, input }: { tool: string; input: Input }) => {
+  call: async (name: string, request?: { tool: string; input: Input }) => {
+    if (name === 'own_mod') return game.own
+    const { tool, input } = request!
     game.asked.push(tool)
     const near = (t: Thing, r: number) =>
       Math.hypot(t.x - (input.near_x ?? input.x), t.y - (input.near_y ?? input.y)) < r
@@ -47,7 +50,8 @@ vi.mock('../src/desktop/rust', () => ({
     }
     if (tool === 'set_recipe') return { recipeSet: true, product: input.product }
     if (tool === 'wire') return { built: 'Build_PowerLine', at: { x: 0, y: 0, z: 0 } }
-    if (tool !== 'dismantle') throw new Error('Unexpected request.')
+    if (tool !== 'dismantle' && !(game.own && tool === 'lightweight_remove'))
+      throw new Error('Unexpected request.')
     const gone = game.things.findIndex(
       (t) =>
         near(t, input.radius_m) && Math.abs(t.z - input.z) < input.radius_m && t.type === input.name,
@@ -63,7 +67,7 @@ const boards = lessons.map((l) => solutions(l))
 const home = { x: 0, y: 0, z: 0, turn: 0 }
 
 describe('building in the running game', () => {
-  beforeEach(() => Object.assign(game, { things: [], ground: 1.23, refuse: '', asked: [] }))
+  beforeEach(() => Object.assign(game, { things: [], ground: 1.23, refuse: '', asked: [], own: false }))
 
   it.each(boards.map((b) => [b.name, b] as const))(
     'puts %s where the blueprint has it',
@@ -154,5 +158,18 @@ describe('building in the running game', () => {
     expect(game.asked).not.toContain('build_belt')
     await takeAway(result.made, () => {})
     expect(game.things.every((t) => t.type.includes('Foundation'))).toBe(true)
+  })
+
+  it('also removes the floor with our own mod', async () => {
+    game.own = true
+    const b = structuredClone(boards.at(-1)!)
+    b.parts.find((p) => isMachine(p.type))!.clock = 150
+    const { work } = await survey(b)
+    // Clock speeds stay with the player.
+    expect(work.byHand.join()).toContain('150%')
+    const result = await buildInGame(work, () => {}, new AbortController().signal)
+    expect(game.things.some((t) => t.type.includes('Foundation'))).toBe(true)
+    expect(await takeAway(result.made, () => {})).toEqual([])
+    expect(game.things).toEqual([])
   })
 })

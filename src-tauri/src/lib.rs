@@ -51,6 +51,7 @@ pub fn run() {
             commands::get_map,
             commands::stop_map,
             commands::ask_game,
+            commands::own_mod,
             updates::find_update,
             updates::install_update,
         ]);

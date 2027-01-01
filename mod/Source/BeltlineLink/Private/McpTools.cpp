@@ -1792,6 +1792,20 @@ namespace
 				Result = FString::Printf(TEXT("{\"error\":\"dismantle function not found\",\"class\":\"%s\"}"), *Cls);
 				return;
 			}
+			// What the game would give back, including anything still inside.
+			struct { TArray<FInventoryStack> Back; bool bNoCost; } Refund;
+			UFGInventoryComponent* Inv = PlayerInventory(World);
+			Refund.bNoCost = Inv && Inv->GetNoBuildCost();
+			if (UFunction* RefundFn = Inv ? Target->FindFunction(FName(TEXT("GetDismantleRefund"))) : nullptr)
+			{
+				Target->ProcessEvent(RefundFn, &Refund);
+			}
+			Refund.Back.RemoveAll([](const FInventoryStack& Stack) { return !Stack.HasItems(); });
+			if (Inv && !Inv->HasEnoughSpaceForStacks(Refund.Back))
+			{
+				Result = TEXT("{\"error\":\"inventory full\"}");
+				return;
+			}
 			// Post-kill verification; optional force=true hard-destroys if the game's
 			// Dismantle event leaves the actor alive (skips refunds).
 			Target->ProcessEvent(DismantleFn, nullptr);
@@ -1801,6 +1815,7 @@ namespace
 				Target->K2_DestroyActor();
 				bDead = !IsValid(Target) || Target->IsValidLowLevelFast(true) == false;
 			}
+			if (Refund.Back.Num()) Inv->AddStacks(Refund.Back);
 			Result = FString::Printf(TEXT("{\"dismantled\":\"%s\",\"gone\":%s}"), *Cls, bDead ? TEXT("true") : TEXT("false"));
 		});
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
@@ -2613,6 +2628,15 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	// The game keeps this to itself, but a derived type may name it.
+	struct FBuildableAccess : AFGBuildable
+	{
+		static int32 RefundTimes(const AFGBuildable* Piece, const FFGDynamicStruct& Data)
+		{
+			return (Piece->*(&FBuildableAccess::GetDismantleRefundReturnsMultiplierForLightweight))(Data);
+		}
+	};
+
 	// Remove the one foundation or wall of class `name` at x,y,z and give its parts back.
 	FMcpToolResult ToolLightweightRemove(const TSharedPtr<FJsonObject>& Args)
 	{
@@ -2655,7 +2679,7 @@ namespace
 					Class = Kv.Key;
 					Index = i;
 					Recipe = D.BuiltWithRecipe;
-					Times = Kv.Key.GetDefaultObject()->GetDismantleRefundReturnsMultiplierForLightweight(D.TypeSpecificData);
+					Times = FBuildableAccess::RefundTimes(Kv.Key.GetDefaultObject(), D.TypeSpecificData);
 				}
 			}
 			if (Index == INDEX_NONE)
@@ -2682,51 +2706,6 @@ namespace
 			LW->RemoveByInstanceIndex(Class, Index);
 			if (Back.Num()) Inv->AddStacks(Back);
 			Result = TEXT("{\"removed\":1}");
-		});
-		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
-	}
-
-	// Set the clock speed of the machine at x,y,z, within what its power shards allow.
-	FMcpToolResult ToolSetClock(const TSharedPtr<FJsonObject>& Args)
-	{
-		double X = 0, Y = 0, Z = 0, Percent = 0, R = 1.0;
-		if (!Args->TryGetNumberField(TEXT("x"), X) || !Args->TryGetNumberField(TEXT("y"), Y) || !Args->TryGetNumberField(TEXT("z"), Z) ||
-			!Args->TryGetNumberField(TEXT("percent"), Percent))
-		{
-			return {true, TEXT("{\"error\":\"arguments x,y,z,percent required\"}")};
-		}
-		Args->TryGetNumberField(TEXT("radius_m"), R);
-		UWorld* World = GetGameWorld();
-		if (!World)
-		{
-			return {true, TEXT("{\"error\":\"no active game world\"}")};
-		}
-		FString Result;
-		RunOnGameThread([&World, X, Y, Z, Percent, R, &Result]()
-		{
-			const FVector Target(X * 100.0, Y * 100.0, Z * 100.0);
-			AFGBuildableFactory* Machine = nullptr;
-			double Best = FMath::Square(R * 100.0);
-			for (TActorIterator<AFGBuildableFactory> It(World); It; ++It)
-			{
-				const double Away = IsValid(*It) ? FVector::DistSquared(It->GetActorLocation(), Target) : Best + 1.0;
-				if (Away > Best || !It->GetCanChangePotential()) continue;
-				Best = Away;
-				Machine = *It;
-			}
-			if (!Machine)
-			{
-				Result = TEXT("{\"error\":\"no machine in radius\"}");
-				return;
-			}
-			const float Wanted = Percent / 100.0;
-			if (Wanted < Machine->GetCurrentMinPotential() || Wanted > Machine->GetCurrentMaxPotential() + KINDA_SMALL_NUMBER)
-			{
-				Result = FString::Printf(TEXT("{\"error\":\"clock out of range\",\"max\":%.2f}"), Machine->GetCurrentMaxPotential() * 100.f);
-				return;
-			}
-			Machine->SetPendingPotential(Wanted);
-			Result = FString::Printf(TEXT("{\"clock\":%.4f}"), Machine->GetPendingPotential() * 100.f);
 		});
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
@@ -3241,7 +3220,6 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"lightweight_remove","description":"Remove the one foundation or wall of class name at x,y,z and return its parts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"name":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","name"]}},
-	{"name":"set_clock","description":"Set the clock speed in percent of the machine at x,y,z, within what its power shards allow.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"percent":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z","percent"]}},
 	{"name":"spawn_buildable","description":"Spawn a buildable class directly (for special classes with no build recipe, e.g. Build_Hub_C). Args: query (exact class name preferred), x,y,z (meters), yaw (deg).","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"}},"required":["query"]}},
 	{"name":"move_buildable","description":"Move the nearest buildable whose class contains 'name' (from near_x/y/z within radius_m) to x,y,z. Useful for relocating stasis-parked buildables. Args: name, near_x,near_y,near_z, radius_m, x,y,z.","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"near_x":{"type":"number"},"near_y":{"type":"number"},"near_z":{"type":"number"},"radius_m":{"type":"number"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}},"required":["name","x","y","z"]}},
 )json";
@@ -3377,10 +3355,6 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("lightweight_remove"))
 	{
 		return ToolLightweightRemove(Args);
-	}
-	if (ToolName == TEXT("set_clock"))
-	{
-		return ToolSetClock(Args);
 	}
 	if (ToolName == TEXT("construct_test"))
 	{

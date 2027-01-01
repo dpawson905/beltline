@@ -7,7 +7,7 @@ class FBeltlineLinkModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
-		FMcpHttpServer::Start(8898);
+		FMcpHttpServer::Start(8899);
 	}
 
 	virtual void ShutdownModule() override

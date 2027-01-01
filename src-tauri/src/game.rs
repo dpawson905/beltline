@@ -1,16 +1,16 @@
-//! Talks to the "Satisfactory MCP Server" mod, which builds in the running game.
+//! Talks to the mod that builds in the running game: our own Beltline Link, or the
+//! "Satisfactory MCP Server" it is based on.
 //! The mod only listens on this computer and asks for the key it wrote next to itself.
 
 use crate::setup;
 use serde_json::{Value, json};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 type Res<T> = Result<T, String>;
-// Everything the page may ask the game. The mod can also remove foundations, but
-// that only hides them from its own list: they stay in the world. Nothing here gives items, moves the
-// player or changes the game's rules.
+// Everything the page may ask the game. Nothing here gives items, moves the player
+// or changes the game's rules.
 const ALLOWED: [&str; 8] = [
     "get_player_state",
     "get_ground_z",
@@ -22,6 +22,11 @@ const ALLOWED: [&str; 8] = [
     "set_recipe",
 ];
 const DISMANTLE: &str = "dismantle";
+// Only our own mod does this well. The other one hides foundations from its list
+// but leaves them in the world.
+const REMOVE_FLOOR: &str = "lightweight_remove";
+const OURS: &str = "BeltlineLink";
+const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
     "The game did not answer. Start Satisfactory with the mod on and open a world.";
 
@@ -30,11 +35,11 @@ struct Door {
     key: String,
 }
 /// The mod's own settings win over the key it makes by itself.
-fn door(folder: &Path) -> Res<Door> {
+fn door(folder: &Path, usual: u16) -> Res<Door> {
     if !folder.is_dir() {
         return Err("The Satisfactory MCP Server mod is not installed.".into());
     }
-    let (mut port, mut key) = (8898, String::new());
+    let (mut port, mut key) = (usual, String::new());
     let settings = fs::read_to_string(folder.join("mcp.ini")).unwrap_or_default();
     for line in settings.lines().map(str::trim) {
         if line.starts_with(['#', ';', '[']) {
@@ -136,12 +141,32 @@ fn through_windows(config: &str, body: &str) -> Res<Vec<u8>> {
 fn exact(input: &Value) -> bool {
     input["radius_m"].as_f64().is_some_and(|r| r <= 1.)
 }
+fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
+    match tool {
+        DISMANTLE => exact(input),
+        REMOVE_FLOOR => ours && exact(input),
+        _ => ALLOWED.contains(&tool),
+    }
+}
+fn mods() -> Res<PathBuf> {
+    let game = setup::find_game().ok_or("Satisfactory was not found on this computer.")?;
+    Ok(game.join("FactoryGame/Mods"))
+}
+/// Whether our own mod is installed, which can do more.
+pub fn own_mod() -> bool {
+    mods().is_ok_and(|m| m.join(OURS).is_dir())
+}
 pub async fn ask(tool: &str, input: Value) -> Res<Value> {
-    if !(ALLOWED.contains(&tool) || (tool == DISMANTLE && exact(&input))) {
+    let mods = mods()?;
+    let ours = mods.join(OURS).is_dir();
+    if !allowed(tool, &input, ours) {
         return Err("Unexpected request.".into());
     }
-    let game = setup::find_game().ok_or("Satisfactory was not found on this computer.")?;
-    let door = door(&game.join("FactoryGame/Mods/SatisfactoryMCP"))?;
+    let door = if ours {
+        door(&mods.join(OURS), 8899)?
+    } else {
+        door(&mods.join(THEIRS), 8898)?
+    };
     let body = json!({
         "jsonrpc": "2.0", "id": 1, "method": "tools/call",
         "params": { "name": tool, "arguments": input },
@@ -156,18 +181,18 @@ mod tests {
     #[test]
     fn reads_the_key_and_port() {
         let folder = std::env::temp_dir().join(format!("beltline-{}", uuid::Uuid::new_v4()));
-        assert!(door(&folder).is_err());
+        assert!(door(&folder, 8898).is_err());
         fs::create_dir(&folder).unwrap();
-        assert!(door(&folder).is_err());
+        assert!(door(&folder, 8898).is_err());
         fs::write(folder.join("mcp_token.txt"), "made-by-the-mod\r\n").unwrap();
-        let own = door(&folder).unwrap();
+        let own = door(&folder, 8898).unwrap();
         assert_eq!((own.port, own.key.as_str()), (8898, "made-by-the-mod"));
         fs::write(
             folder.join("mcp.ini"),
             "; note\n[a]\nToken = mine\nport=9000\n",
         )
         .unwrap();
-        let set = door(&folder).unwrap();
+        let set = door(&folder, 8898).unwrap();
         assert_eq!((set.port, set.key.as_str()), (9000, "mine"));
         fs::remove_dir_all(folder).unwrap();
     }
@@ -186,5 +211,10 @@ mod tests {
         assert!(exact(&json!({ "radius_m": 0.5 })));
         assert!(!exact(&json!({ "radius_m": 50 })));
         assert!(!exact(&json!({})));
+        let near = json!({ "radius_m": 0.5 });
+        assert!(allowed(REMOVE_FLOOR, &near, true));
+        assert!(!allowed(REMOVE_FLOOR, &near, false));
+        assert!(!allowed(REMOVE_FLOOR, &json!({}), true));
+        assert!(!allowed("give_item", &near, true));
     }
 }

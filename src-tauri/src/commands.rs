@@ -159,6 +159,11 @@ pub async fn get_map(sharp: bool, tell: Channel<setup::Loaded>) -> Res<()> {
 pub fn stop_map() {
     setup::stop();
 }
+/// Whether our own building mod is installed in the game.
+#[tauri::command]
+pub fn own_mod() -> bool {
+    crate::game::own_mod()
+}
 /// Asks the building mod in the running game to look or build.
 #[tauri::command]
 pub async fn ask_game(tool: String, input: serde_json::Value) -> Res<serde_json::Value> {

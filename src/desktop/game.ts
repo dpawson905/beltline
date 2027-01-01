@@ -30,12 +30,14 @@ async function patiently(step: Step) {
 }
 
 // What a build left in the world, newest last, so it can be taken away again.
-type Made = Spot & { type: string }
+type Made = Spot & { type: string; floor?: boolean }
 export type Progress = { done: number; of: number; label: string }
-export type Outcome = { made: Made[]; byHand: string[]; missed: number; stopped?: string }
+export type Outcome = { made: Made[]; byHand: string[]; missed: number; stopped?: string; own: boolean }
+export type Found = { work: Work; slope: number; own: boolean }
+const ownMod = () => call<boolean>('own_mod')
 
 // Looks at the ground in front of the player without changing anything.
-export async function survey(b: Board): Promise<{ site: Site; work: Work; slope: number }> {
+export async function survey(b: Board): Promise<Found & { site: Site }> {
   const me = await ask('get_player_state')
   const player = me.positionMeters as Spot
   const flat = siteAhead(b, player, me.yawDegrees as number)
@@ -60,16 +62,17 @@ export async function survey(b: Board): Promise<{ site: Site; work: Work; slope:
   if (things.some((t) => inside(b, flat, t, 3)))
     throw new Error('Something is already built there. Turn to an open spot and try again.')
   const site = { ...flat, z: Math.ceil(top * 10) / 10 }
+  const own = await ownMod()
   const work = workFor(b, site)
   // The game itself checks every tile on the ground, and whether you can pay for it.
   for (const s of work.steps)
     if (s.type?.includes('Foundation') && s.at!.z < site.z + 1)
       await ask(s.tool, { ...s.input, dry_run: true })
-  return { site, work, slope: top - low }
+  return { site, work, slope: top - low, own }
 }
 
 // The same for something drawn on the map.
-export async function surveyDrawing(d: Drawing, tell: (p: Progress) => void) {
+export async function surveyDrawing(d: Drawing, tell: (p: Progress) => void): Promise<Found> {
   const spots = spotsOf(d),
     cells = rowsOf(d).flatMap((r) => r.cells.map(middle))
   const heights = new Map<string, number>()
@@ -112,7 +115,7 @@ export async function surveyDrawing(d: Drawing, tell: (p: Progress) => void) {
     tell({ done: i, of: work.steps.length, label: 'Checking each foundation' })
     await ask(s.tool, { ...s.input, dry_run: true })
   }
-  return { work, slope: d.kind === 'platform' ? top - low : 0 }
+  return { work, slope: d.kind === 'platform' ? top - low : 0, own: await ownMod() }
 }
 
 function check(step: Step, answer: Answer) {
@@ -128,15 +131,18 @@ function check(step: Step, answer: Answer) {
   }
   if (step.product && answer.product !== step.product) throw new Error('Another recipe was chosen.')
 }
-// Foundations are not separate objects, and the mod has no working way to remove one.
-const remains = (step: Step, answer: Answer): Made | undefined =>
+// Foundations are not separate objects. Only our own mod can remove one.
+const remains = (step: Step, answer: Answer, own: boolean): Made | undefined =>
   step.tool === 'build' || step.tool === 'build_belt'
     ? answer.built === 'lightweight-instance'
-      ? undefined
+      ? own
+        ? { ...(answer.at as Spot), type: step.type!, floor: true }
+        : undefined
       : { ...(answer.at as Spot), type: String(answer.built) }
     : undefined
 
 export async function buildInGame(work: Work, tell: (p: Progress) => void, signal: AbortSignal) {
+  const own = await ownMod()
   const made: Made[] = [],
     missed: string[] = []
   let stopped: string | undefined
@@ -148,7 +154,7 @@ export async function buildInGame(work: Work, tell: (p: Progress) => void, signa
     tell({ done: i, of: work.steps.length, label: step.label })
     try {
       const answer = await patiently(step)
-      const left = remains(step, answer)
+      const left = remains(step, answer, own)
       if (left) made.push(left)
       check(step, answer)
     } catch (e) {
@@ -159,24 +165,33 @@ export async function buildInGame(work: Work, tell: (p: Progress) => void, signa
       missed.push(step.label)
     }
   }
-  return { made, byHand: [...missed, ...work.byHand], missed: missed.length, stopped } satisfies Outcome
+  return {
+    made,
+    byHand: [...missed, ...work.byHand],
+    missed: missed.length,
+    stopped,
+    own,
+  } satisfies Outcome
 }
 const NEAR = 0.5
 // The game takes a moment to remove something, so its first answer says too little.
-async function isGone({ x, y, z, type }: Made) {
+async function isGone({ x, y, z, type, floor }: Made) {
   for (let tries = 0; tries < 8; tries++) {
     const around = { near_x: x, near_y: y, near_z: z, radius_m: NEAR, name: type }
-    if (!((await ask('find_buildables', around)).items as unknown[]).length) return true
+    const left = floor
+      ? await ask('lightweight_list', { x, y, z, radius_m: NEAR })
+      : await ask('find_buildables', around)
+    if (!(left.items as unknown[]).length) return true
     await wait(300)
   }
   return false
 }
-// Takes away everything but the floor. Returns what could not be removed.
+// Without our own mod the floor stays. Returns what could not be removed.
 export async function takeAway(made: Made[], tell: (p: Progress) => void) {
-  for (const [i, { x, y, z, type }] of [...made].reverse().entries()) {
+  for (const [i, { x, y, z, type, floor }] of [...made].reverse().entries()) {
     tell({ done: i, of: made.length, label: 'Removing' })
     try {
-      await ask('dismantle', { x, y, z, radius_m: NEAR, name: type })
+      await ask(floor ? 'lightweight_remove' : 'dismantle', { x, y, z, radius_m: NEAR, name: type })
     } catch {
       // Something may have gone along with its neighbor. What counts is what is left.
     }

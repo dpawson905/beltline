@@ -1,13 +1,11 @@
 import { useRef, useState } from 'react'
 import { Check, Hammer, Undo2 } from 'lucide-react'
 import { Button } from '../components/UI'
-import { buildInGame, takeAway, type Outcome, type Progress } from '../desktop/game'
-import type { Work } from './live'
+import { buildInGame, takeAway, type Found, type Outcome, type Progress } from '../desktop/game'
 
 // Stays while the app is open, so closing the window does not lose the way back.
 let last: Outcome | undefined
 
-type Found = { work: Work; slope: number }
 type Props = {
   look: (tell: (p: Progress) => void) => Promise<Found>
   intro: string
@@ -49,7 +47,7 @@ export function InGame({ look, intro, ready }: Props) {
     run(async () => {
       const left = await takeAway(outcome!.made, work)
       finish(left.length ? { ...outcome!, made: left } : undefined)
-      leave(true)
+      leave(!outcome!.own)
       if (left.length) fail(`${left.length} pieces are still there. Remove them in the game.`)
     })
   const moving = typeof busy === 'object' ? busy : undefined
@@ -87,7 +85,7 @@ export function InGame({ look, intro, ready }: Props) {
           <div className="bp-buttons">
             {!!outcome.made.length && (
               <Button onClick={() => void undo()}>
-                <Undo2 /> Remove machines and belts
+                <Undo2 /> {outcome.own ? 'Remove it again' : 'Remove machines and belts'}
               </Button>
             )}
             <Button onClick={() => finish(undefined)}>{outcome.made.length ? 'Keep it' : 'Done'}</Button>
@@ -99,6 +97,7 @@ export function InGame({ look, intro, ready }: Props) {
             {found.work.steps.length} steps.
             {found.slope > 4 &&
               ` The ground drops ${Math.round(found.slope)} m, so one side will float.`}
+            {!found.own && ' You can only take the floor down in the game itself.'}
           </p>
           {!!found.work.byHand.length && (
             <ul>
