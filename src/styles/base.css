@@ -713,6 +713,9 @@ dialog::backdrop {
   border-top: 1px solid var(--line);
   padding: 0.86rem 1.3rem;
 }
+.modal-body > .select + .search {
+  margin-top: 0.68rem;
+}
 .picker-list {
   margin-top: 0.68rem;
   height: min(52dvh, 31rem);
@@ -737,6 +740,7 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 .pick-row .picture {
+  flex: none;
   width: 2.74rem;
   height: 2.74rem;
 }

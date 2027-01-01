@@ -23,6 +23,9 @@
 #include "FGInventoryLibrary.h"
 #include "FGCentralStorageSubsystem.h"
 #include "FGPlayerState.h"
+#include "FGPlayerController.h"
+#include "FGGameState.h"
+#include "Resources/FGBuildDescriptor.h"
 #include "FGRecipeManager.h"
 #include "FGRecipe.h"
 #include "ItemAmount.h"
@@ -2712,6 +2715,139 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	FString ToText(const TSharedRef<FJsonObject>& Root)
+	{
+		FString Out;
+		const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Out);
+		FJsonSerializer::Serialize(Root, Writer);
+		return Out;
+	}
+
+	// Everything that fits in an inventory and that this world has unlocked or found.
+	TSet<TSubclassOf<UFGItemDescriptor>> KnownItems(UWorld* World)
+	{
+		TSet<TSubclassOf<UFGItemDescriptor>> Known;
+		if (const AFGRecipeManager* Recipes = AFGRecipeManager::Get(World))
+		{
+			for (const TSubclassOf<UFGRecipe>& Recipe : Recipes->GetAllAvailableRecipes())
+			{
+				if (!Recipe) continue;
+				for (const FItemAmount& Product : UFGRecipe::GetProducts(Recipe)) Known.Add(Product.ItemClass);
+			}
+		}
+		if (const AFGGameState* State = World->GetGameState<AFGGameState>())
+		{
+			Known.Append(State->GetAllPickedUpItems());
+		}
+		for (auto It = Known.CreateIterator(); It; ++It)
+		{
+			if (!*It || (*It)->IsChildOf(UFGBuildDescriptor::StaticClass()) ||
+				UFGItemDescriptor::GetForm(*It) != EResourceForm::RF_SOLID || UFGItemDescriptor::GetStackSize(*It) < 1)
+			{
+				It.RemoveCurrent();
+			}
+		}
+		return Known;
+	}
+
+	// The players in this world right now, and the items they can be given.
+	FMcpToolResult ToolListPlayers()
+	{
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, &Result]()
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				Result = TEXT("{\"error\":\"Only the host of this world can give items.\"}");
+				return;
+			}
+			TArray<TSharedPtr<FJsonValue>> Players, Items;
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				const AFGPlayerController* PC = Cast<AFGPlayerController>(It->Get());
+				if (!PC || !PC->PlayerState) continue;
+				const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+				One->SetNumberField(TEXT("id"), PC->PlayerState->GetPlayerId());
+				One->SetStringField(TEXT("name"), PC->PlayerState->GetPlayerName());
+				One->SetBoolField(TEXT("host"), PC->IsLocalController());
+				Players.Add(MakeShared<FJsonValueObject>(One));
+			}
+			for (const TSubclassOf<UFGItemDescriptor>& Item : KnownItems(World))
+			{
+				const TSharedRef<FJsonObject> One = MakeShared<FJsonObject>();
+				One->SetStringField(TEXT("id"), Item->GetName());
+				One->SetStringField(TEXT("name"), UFGItemDescriptor::GetItemName(Item).ToString());
+				One->SetNumberField(TEXT("stack"), UFGItemDescriptor::GetStackSize(Item));
+				Items.Add(MakeShared<FJsonValueObject>(One));
+			}
+			const TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
+			Root->SetArrayField(TEXT("players"), Players);
+			Root->SetArrayField(TEXT("items"), Items);
+			Result = ToText(Root);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
+	// Put items in the inventory of one player in this world: all of them, or none.
+	FMcpToolResult ToolGivePlayer(const TSharedPtr<FJsonObject>& Args)
+	{
+		int32 Id = 0, Count = 0;
+		FString Name;
+		if (!Args->TryGetNumberField(TEXT("player"), Id) || !Args->TryGetStringField(TEXT("item"), Name) ||
+			!Args->TryGetNumberField(TEXT("count"), Count) || Count < 1 || Count > 10000)
+		{
+			return {true, TEXT("{\"error\":\"arguments player, item and count (1 to 10000) required\"}")};
+		}
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&World, Id, Count, &Name, &Result]()
+		{
+			if (World->GetNetMode() == NM_Client)
+			{
+				Result = TEXT("{\"error\":\"Only the host of this world can give items.\"}");
+				return;
+			}
+			TSubclassOf<UFGItemDescriptor> Item;
+			for (const TSubclassOf<UFGItemDescriptor>& Known : KnownItems(World))
+			{
+				if (Known->GetName() == Name) Item = Known;
+			}
+			if (!Item)
+			{
+				Result = TEXT("{\"error\":\"This item is not unlocked yet.\"}");
+				return;
+			}
+			UFGInventoryComponent* Inv = nullptr;
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				const AFGPlayerController* PC = Cast<AFGPlayerController>(It->Get());
+				if (!PC || !PC->PlayerState || PC->PlayerState->GetPlayerId() != Id) continue;
+				const AFGCharacterPlayer* Char = Cast<AFGCharacterPlayer>(PC->GetControlledCharacter());
+				Inv = Char ? Char->GetInventory() : nullptr;
+			}
+			if (!Inv)
+			{
+				Result = TEXT("{\"error\":\"This player is not in the world right now.\"}");
+				return;
+			}
+			TArray<FInventoryStack> Stacks;
+			const int32 Size = UFGItemDescriptor::GetStackSize(Item);
+			for (int32 Left = Count; Left > 0; Left -= Size) Stacks.Add(FInventoryStack(FMath::Min(Left, Size), Item));
+			if (!Inv->HasEnoughSpaceForStacks(Stacks))
+			{
+				Result = TEXT("{\"error\":\"Not enough room in their inventory.\"}");
+				return;
+			}
+			int32 Given = 0;
+			for (const FInventoryStack& Stack : Stacks) Given += Inv->AddStack(Stack, true);
+			Result = FString::Printf(TEXT("{\"given\":%d}"), Given);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
 	TSubclassOf<UFGPowerShardDescriptor> PowerShard()
 	{
 		return LoadClass<UFGPowerShardDescriptor>(nullptr,
@@ -3338,6 +3474,8 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
 	{"name":"lightweight_remove","description":"Remove the one foundation or wall of class name at x,y,z and return its parts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"name":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","name"]}},
+	{"name":"list_players","description":"The players in the hosted world (id, name, host) and the unlocked items they can be given.","inputSchema":{"type":"object","properties":{}}},
+	{"name":"give_player","description":"Put unlocked items in a player's inventory: all of them, or none when there is no room. Takes ids from list_players.","inputSchema":{"type":"object","properties":{"player":{"type":"number"},"item":{"type":"string"},"count":{"type":"number"}},"required":["player","item","count"]}},
 	{"name":"get_power_shards","description":"How many power shards the player owns (inventory and depot), and whether overclocking is unlocked.","inputSchema":{"type":"object","properties":{}}},
 	{"name":"set_clock","description":"Set the clock speed in percent of the machine at x,y,z. Uses the player's power shards when needed.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"percent":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z","percent"]}},
 	{"name":"spawn_buildable","description":"Spawn a buildable class directly (for special classes with no build recipe, e.g. Build_Hub_C). Args: query (exact class name preferred), x,y,z (meters), yaw (deg).","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"}},"required":["query"]}},
@@ -3475,6 +3613,14 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("lightweight_remove"))
 	{
 		return ToolLightweightRemove(Args);
+	}
+	if (ToolName == TEXT("list_players"))
+	{
+		return ToolListPlayers();
+	}
+	if (ToolName == TEXT("give_player"))
+	{
+		return ToolGivePlayer(Args);
 	}
 	if (ToolName == TEXT("get_power_shards"))
 	{

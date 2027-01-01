@@ -45,7 +45,7 @@ export type Outcome = { made: Made[]; byHand: string[]; missed: number; stopped?
 export type Found = { work: Work; slope: number; own: boolean; shards?: Shards }
 // Only our own mod can set clock speeds.
 export type Shards = { have: number; unlocked: boolean }
-const ownMod = () => call<boolean>('own_mod')
+export const ownMod = () => call<boolean>('own_mod')
 
 // Looks at the ground in front of the player without changing anything.
 export async function survey(b: Board): Promise<Found & { site: Site }> {
@@ -230,4 +230,16 @@ export async function takeAway(made: Made[], tell: (p: Progress) => void) {
   const left: Made[] = []
   for (const m of made) if (!(await isGone(m))) left.push(m)
   return left
+}
+
+export type Person = { id: number; name: string; host: boolean }
+export type Gift = { id: string; name: string; stack: number }
+// Who is in the world you host, and what they can be given.
+export async function people() {
+  const a = (await ask('list_players')) as unknown as { players: Person[]; items: Gift[] }
+  const named = (x: Gift, y: Gift) => x.name.localeCompare(y.name)
+  return { players: a.players, items: a.items.filter((i) => i.name).sort(named) }
+}
+export async function give(player: number, item: string, count: number) {
+  return (await ask('give_player', { player, item, count })).given as number
 }

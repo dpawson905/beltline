@@ -12,6 +12,7 @@
 	"SupportURL": "https://github.com/dpawson905/beltline/issues",
 	"CanContainContent": false,
 	"IsBetaVersion": true,
+	"RequiredOnRemote": false,
 	"Installed": false,
 	"Modules": [
 		{

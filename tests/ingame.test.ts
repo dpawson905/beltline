@@ -51,6 +51,13 @@ vi.mock('../src/desktop/rust', () => ({
     }
     if (tool === 'set_recipe') return { recipeSet: true, product: input.product }
     if (tool === 'wire') return { built: 'Build_PowerLine', at: { x: 0, y: 0, z: 0 } }
+    if (tool === 'list_players')
+      return {
+        players: [{ id: 7, name: 'Sam', host: false }],
+        items: ['Jetpack', 'Cable', ''].map((name) => ({ id: name, name, stack: 1 })),
+      }
+    if (tool === 'give_player')
+      return input.count > 5 ? { error: 'Not enough room in their inventory.' } : { given: input.count }
     if (tool === 'get_power_shards') return { have: game.shards, unlocked: true }
     if (tool === 'set_clock') {
       if (!game.things.some((t) => near(t, 1))) return { error: 'no machine in radius' }
@@ -70,7 +77,7 @@ vi.mock('../src/desktop/rust', () => ({
     return { gone: false }
   },
 }))
-const { buildInGame, survey, takeAway } = await import('../src/desktop/game')
+const { buildInGame, survey, takeAway, give, people } = await import('../src/desktop/game')
 
 const boards = lessons.map((l) => solutions(l))
 const home = { x: 0, y: 0, z: 0, turn: 0 }
@@ -205,5 +212,12 @@ describe('building in the running game', () => {
       expect(list).toHaveLength(byHand)
       if (use) expect(list[0]).toMatch(/110%.*needs 1 more power shard/)
     }
+  })
+
+  it('gives items to someone in the world', async () => {
+    const { players, items } = await people()
+    expect(items.map((i) => i.name)).toEqual(['Cable', 'Jetpack'])
+    expect(await give(players[0].id, 'Jetpack', 1)).toBe(1)
+    await expect(give(players[0].id, 'Cable', 9)).rejects.toThrow('Not enough room')
   })
 })

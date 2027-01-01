@@ -43,8 +43,10 @@ import {
 } from './frm'
 
 import { findCauses } from '../world/causes'
+import { isDesktop } from '../core/desktop'
 import { nameOfPlace } from '../world/data'
 import { begin, raise, record, steadyOf, trendOf, type Alert, type Watch } from './alerts'
+import { GiveItems } from './GiveItems'
 import { ago, AlertList, LiveMap } from './LiveMap'
 import { liveWorld, type LiveWorld } from './liveWorld'
 import { useBase } from './useBase'
@@ -445,6 +447,7 @@ export default function Monitor({
             {error}
           </p>
         )}
+        {isDesktop && <GiveItems />}
         <section className="plan-section live-alerts">
           <h2>Alerts</h2>
           <AlertList alerts={watch?.alerts ?? []} now={snapshot.time} open={openAlert} />

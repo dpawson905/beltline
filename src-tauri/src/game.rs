@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 type Res<T> = Result<T, String>;
-// Everything the page may ask the game. Nothing here gives items, moves the player
-// or changes the game's rules.
+// Everything the page may ask the game. Nothing here moves the player or changes the
+// game's rules. Only our own mod gives items, and only unlocked ones.
 const ALLOWED: [&str; 8] = [
     "get_player_state",
     "get_ground_z",
@@ -27,6 +27,8 @@ const DISMANTLE: &str = "dismantle";
 const REMOVE_FLOOR: &str = "lightweight_remove";
 const CLOCK: &str = "set_clock";
 const SHARDS: &str = "get_power_shards";
+const PLAYERS: &str = "list_players";
+const GIVE: &str = "give_player";
 const OURS: &str = "BeltlineLink";
 const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
@@ -147,7 +149,7 @@ fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
     match tool {
         DISMANTLE => exact(input),
         REMOVE_FLOOR | CLOCK => ours && exact(input),
-        SHARDS => ours,
+        SHARDS | PLAYERS | GIVE => ours,
         _ => ALLOWED.contains(&tool),
     }
 }
@@ -219,5 +221,7 @@ mod tests {
         assert!(!allowed(REMOVE_FLOOR, &near, false));
         assert!(!allowed(REMOVE_FLOOR, &json!({}), true));
         assert!(!allowed("give_item", &near, true));
+        assert!(allowed(GIVE, &json!({}), true));
+        assert!(!allowed(GIVE, &json!({}), false));
     }
 }
