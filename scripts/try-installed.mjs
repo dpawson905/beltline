@@ -47,8 +47,11 @@ async function page(app) {
   )
   throw new Error('The app did not show its window. Ended: ' + app?.ended)
 }
-const debug = {
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222 --remote-allow-origins=*',
+// Windows ignores the usual setting for programs that run as an administrator, as they do here.
+function debug() {
+  const key = 'HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'
+  const value = '--remote-debugging-port=9222 --remote-allow-origins=*'
+  run('reg', ['add', key, '/v', 'beltline.exe', '/t', 'REG_SZ', '/d', value, '/f'])
 }
 const shownVersion = async (p) => {
   await p.getByRole('button', { name: 'Help and game icons' }).click()
@@ -58,7 +61,8 @@ const shownVersion = async (p) => {
 
 if (what === 'windows') {
   run(resolve('installers/Beltline-windows-setup.exe'), ['/S'])
-  const app = open(windowsApp, [], debug)
+  debug()
+  const app = open(windowsApp)
   const { browser, page: p } = await page(app)
   await p.getByRole('heading', { name: 'Welcome to Beltline' }).waitFor()
   await p.screenshot({ path: 'screens/windows-start.png' })
@@ -86,29 +90,34 @@ if (what === 'windows') {
   console.log('The Windows app installs, opens and starts its picture reader.')
 }
 if (what === 'linux') {
-  const shoot = (path) => run('import', ['-window', 'root', path])
+  const shoot = (path) => {
+    run('import', ['-window', 'root', path])
+    const colors = execFileSync('identify', ['-format', '%k', path], { encoding: 'utf8' })
+    if (Number(colors) < 100) throw new Error(path + ' shows an empty window.')
+  }
   const screen = spawn('Xvfb', [':99', '-screen', '0', '1440x900x24'], { stdio: 'ignore' })
   process.env.DISPLAY = ':99'
   await wait(2000)
   run('chmod', ['+x', 'installers/Beltline-linux.AppImage'])
-  const image = open(resolve('installers/Beltline-linux.AppImage'), [], {
+  const image = open('dbus-run-session', [resolve('installers/Beltline-linux.AppImage')], {
     APPIMAGE_EXTRACT_AND_RUN: '1',
   })
   await look('linux-appimage', image, shoot)
   run('pkill', ['-x', 'beltline'])
   run('sudo', ['apt-get', 'install', '-y', resolve('installers/Beltline-linux.deb')])
-  const deb = open('/usr/bin/beltline')
+  const deb = open('dbus-run-session', ['/usr/bin/beltline'])
   await look('linux-deb', deb, shoot)
-  deb.kill()
+  run('pkill', ['-x', 'beltline'])
   // Fedora needs its own system.
   const script = `dnf install -y /in/Beltline-linux.rpm xorg-x11-server-Xvfb ImageMagick procps-ng dbus-daemon >/tmp/dnf.log 2>&1 || { tail -30 /tmp/dnf.log; exit 1; }
     Xvfb :98 -screen 0 1440x900x24 & sleep 2; export DISPLAY=:98
     dbus-run-session beltline & sleep 20
-    import -window root /screens/linux-rpm.png; pgrep -x beltline`
+    import -window root /screens/linux-rpm.png; pgrep -x beltline
+    test $(identify -format %k /screens/linux-rpm.png) -gt 100`
   run('docker', [
     ...['run', '--rm', '--security-opt', 'seccomp=unconfined'],
     ...['-v', resolve('installers') + ':/in:ro', '-v', resolve('screens') + ':/screens'],
-    ...['fedora:latest', 'bash', '-c', script],
+    ...['fedora:latest', 'bash', '-ec', script],
   ])
   screen.kill()
 }
@@ -137,7 +146,8 @@ if (what === 'update') {
   }
   gh('release', 'download', before, '--pattern', 'Beltline-windows-setup.exe', '--dir', 'before')
   run(resolve('before/Beltline-windows-setup.exe'), ['/S'])
-  const first = await page(open(windowsApp, [], debug))
+  debug()
+  const first = await page(open(windowsApp))
   const button = first.page.getByRole('status').getByRole('button', { name: 'Restart to update' })
   await button.waitFor({ timeout: 120_000 })
   await first.page.screenshot({ path: 'screens/update-offered.png' })

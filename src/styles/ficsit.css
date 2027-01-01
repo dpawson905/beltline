@@ -400,7 +400,7 @@
     -webkit-user-select: none;
   }
   :root[data-desktop='mac'] .topbar {
-    padding-left: 5.6rem;
+    padding-left: 88px;
   }
 
   /* Home */
