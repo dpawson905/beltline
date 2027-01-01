@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod causes;
 mod commands;
 pub mod flows;
+mod game;
 pub mod graph;
 pub mod improve;
 pub mod inventory;
@@ -49,6 +50,7 @@ pub fn run() {
             commands::read_pictures,
             commands::get_map,
             commands::stop_map,
+            commands::ask_game,
             updates::find_update,
             updates::install_update,
         ]);

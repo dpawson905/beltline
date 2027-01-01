@@ -96,7 +96,7 @@ fn epic() -> Vec<PathBuf> {
     });
     found.collect()
 }
-fn find_game() -> Option<PathBuf> {
+pub fn find_game() -> Option<PathBuf> {
     match std::env::var("SATISFACTORY_DIR") {
         Ok(v) if v == "off" => return None,
         Ok(v) if !v.is_empty() => return Some(v.into()),

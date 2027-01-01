@@ -1,7 +1,7 @@
 //! Everything the page can ask for. Each request runs away from the window, so
 //! the screen never waits for a file or a calculation.
 
-use crate::{flows, improve, inventory, optimize, saves, setup, world};
+use crate::{flows, game, improve, inventory, optimize, saves, setup, world};
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use std::collections::VecDeque;
@@ -158,4 +158,9 @@ pub async fn get_map(sharp: bool, tell: Channel<setup::Loaded>) -> Res<()> {
 #[tauri::command]
 pub fn stop_map() {
     setup::stop();
+}
+/// Asks the building mod in the running game to look or build.
+#[tauri::command]
+pub async fn ask_game(tool: String, input: serde_json::Value) -> Res<serde_json::Value> {
+    game::ask(&tool, input).await
 }

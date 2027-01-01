@@ -3,6 +3,8 @@ import { ChevronDown, Check, Download, FileJson, Gamepad2, Lock } from 'lucide-r
 import { nameOf } from '../core/catalog'
 import { download, saveText } from '../core/export'
 import { Button, Modal, Select } from '../components/UI'
+import { isDesktop } from '../core/desktop'
+import { InGame } from './InGame'
 import { designZip, listSessions, makeFile, sendToGame } from './file'
 import type { Lock as Need } from './unlocks'
 import { materialsOf, type Board } from './workshop'
@@ -110,6 +112,7 @@ export function SendDialog({
           </p>
         )}
       </section>
+      {isDesktop && <InGame board={board} ready={ready} />}
       <div className="bp-buttons">
         <Button
           disabled={!ready}
