@@ -20,7 +20,7 @@ import {
 import { deckOutlines } from './decks'
 import { paintLandmarks } from './realistic'
 import { findStacks, onlyFloor, stateOf, type Stack } from './floors'
-import { FloorBar, FloorPlans } from './Floors'
+import { FloorBar, FloorPlans } from './FloorBar'
 import { type Terrain, paintTerrain, paintGrid, useTiles } from './atlas'
 
 export type Cursor = ReturnType<typeof pointer>
