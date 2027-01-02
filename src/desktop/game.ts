@@ -34,7 +34,7 @@ import { areasOf, type Plants } from '../builder/plants'
 import { call } from './rust'
 
 type Answer = Record<string, unknown> & { error?: string; reasons?: string }
-type Spot = { x: number; y: number; z: number }
+export type Spot = { x: number; y: number; z: number }
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 // The mod lists "FGCDName (What the player would read)", and a state of its own.
 const plainly = (reasons = '') =>
@@ -351,4 +351,40 @@ export async function people() {
 }
 export async function give(player: number, item: string, count: number) {
   return (await ask('give_player', { player, item, count })).given as number
+}
+
+// Far away the game still has to load the land, so wait above it until there is ground to
+// stand on. Returns where the player was. Going back needs no ground, they stood there.
+export async function goTo(to: { x: number; y: number; z?: number }, back = false) {
+  if (!(await ownMod())) throw new Error('This needs the Beltline Link mod in the game.')
+  const from = (await ask('get_player_state')).positionMeters as Spot
+  const { x, y, z } = to
+  const move = (height: number) => ask('go_to', { x, y, z: height })
+  if (back && z !== undefined) {
+    await move(z)
+    return from
+  }
+  const above = (z ?? 300) + 30
+  let last: number | undefined
+  try {
+    for (let tries = 0; tries < 60; tries++) {
+      await move(above)
+      await wait(300)
+      const { groundZ_m: ground } = await call<Answer>('ask_game', {
+        tool: 'get_ground_z',
+        input: { x, y },
+      })
+      // The map shows the top of the land. Far below it is only what has loaded so far.
+      const found = typeof ground === 'number' && (z === undefined || ground > z - 15)
+      if (found && last !== undefined && Math.abs(ground - last) < 0.1) {
+        await move(ground + 1.5)
+        return from
+      }
+      last = found ? ground : undefined
+    }
+    throw new Error('The land there did not load. You are back where you were.')
+  } catch (e) {
+    await ask('go_to', from).catch(() => {})
+    throw e
+  }
 }

@@ -27,6 +27,8 @@ import { planCSV, saveText } from './core/export'
 import { Guide } from './components/Guide'
 import { AppearanceMenu } from './components/Appearance'
 import { Pictures } from './components/Picture'
+import { Together } from './components/Together'
+import { isVisiting } from './desktop/together'
 import { UpdateToast } from './components/Setup'
 import { ReviewProposal } from './components/Proposal'
 import { BlueprintDialog } from './planner/BlueprintDialog'
@@ -67,7 +69,8 @@ const tools = [
   ['guide', 'Factory guide', Factory],
 ] as const
 type Tool = (typeof tools)[number][0]
-export type Handover = { world: World; spot?: [number, number] }
+// A quiet one only replaces an older map of the same friend.
+export type Handover = { world: World; spot?: [number, number]; quiet?: boolean }
 type Page = (typeof tabs)[number][0] | Tool
 const isTool = (page: string): page is Tool => tools.some(([id]) => id === page)
 export type PageProps = {
@@ -214,6 +217,12 @@ export default function App() {
               <i className="divider" />
             </>
           )}
+          <Together
+            onWorld={(world, open) => {
+              hand({ world, quiet: !open })
+              if (open) select('explorer')
+            }}
+          />
           <AppearanceMenu />
           <IconButton label="Help and game icons" onClick={() => show('help')}>
             <CircleHelp />
@@ -352,7 +361,8 @@ export default function App() {
                 onPlan={importFromGame}
                 onSetup={() => show('help')}
                 onWorld={(world) => {
-                  hand({ world })
+                  // Your own newest save does not push a friend's map away.
+                  hand((last) => (last?.world.shared && isVisiting() ? last : { world }))
                   setUnlocks(world.recipes?.length ? world.recipes : undefined)
                 }}
                 onOpen={(world, spot) => {

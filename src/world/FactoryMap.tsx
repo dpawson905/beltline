@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { PanZoom, type Pan } from '../components/PanZoom'
 import type { VentReport } from './exhaust'
 import { type World, type Place, nameOfPlace, productOf } from './data'
@@ -19,10 +19,12 @@ import {
 } from './land'
 import { deckOutlines } from './decks'
 import { paintLandmarks } from './realistic'
+import { findStacks, onlyFloor, stateOf, type Stack } from './floors'
+import { FloorBar, FloorPlans } from './Floors'
 import { type Terrain, paintTerrain, paintGrid, useTiles } from './atlas'
 
 export type Cursor = ReturnType<typeof pointer>
-export type MapTool = 'inspect' | 'measure' | 'walk' | 'site' | 'area' | 'draw'
+export type MapTool = 'inspect' | 'measure' | 'walk' | 'site' | 'area' | 'draw' | 'go' | 'plan'
 export type Overlay = (
   c: CanvasRenderingContext2D,
   k: number,
@@ -47,6 +49,8 @@ export type MapOptions = {
   measure: Cursor[]
   onPosition: (at: Cursor, n?: ResourceNode) => void
   overlay?: Overlay
+  // Only the drawing, without coordinates and floors.
+  bare?: boolean
 }
 const colors: Record<string, string> = {
   Desc_Coal_C: '#182438',
@@ -180,7 +184,14 @@ type Props = MapOptions & {
   selected: string | null
   traced: Set<string> | null
 }
-type Details = Props & { pan: Pan; extent: ReturnType<typeof bounds>; factor: number }
+const FILLS = { works: '#35c086', slow: '#edb347', held: '#d25a49', unknown: '#909eac' }
+type Details = Props & {
+  pan: Pan
+  extent: ReturnType<typeof bounds>
+  factor: number
+  // Parts that lie under a higher floor.
+  faint?: Set<string>
+}
 
 function pictureId(p: Place) {
   const product = productOf(p)
@@ -267,6 +278,8 @@ function BlueprintCanvas({
   measure,
   onPosition,
   overlay,
+  bare,
+  faint,
 }: Details) {
   const ref = useRef<HTMLCanvasElement>(null),
     ground = useRef<HTMLCanvasElement>(null)
@@ -348,11 +361,12 @@ function BlueprintCanvas({
     ctx.fill()
     for (const kind of ['rail', 'belt', 'pipe'] as const) {
       const path = new Path2D(),
+        under = new Path2D(),
         highlights = new Path2D()
       for (const l of world.paths) {
         if (l.kind !== kind || !l.points.length) continue
         const [start, ...points] = l.points
-        const draw = traced?.has(l.id) ? highlights : path
+        const draw = traced?.has(l.id) ? highlights : faint?.has(l.id) ? under : path
         draw.moveTo(sx(start[0]), sy(start[1]))
         for (const [x, y] of points) draw.lineTo(sx(x), sy(y))
       }
@@ -374,6 +388,11 @@ function BlueprintCanvas({
               ? '#67bfe7'
               : '#347fa3'
       ctx.stroke(path)
+      if (faint?.size) {
+        ctx.globalAlpha *= 0.25
+        ctx.stroke(under)
+        ctx.globalAlpha *= 4
+      }
       if (rail && k > 0.77) {
         ctx.lineWidth = width * 0.49
         ctx.strokeStyle = dark ? '#263345' : '#ced6e2'
@@ -428,7 +447,8 @@ function BlueprintCanvas({
         footprints.push([x, y, (a * cos + b * sin) / 2, (a * sin + b * cos) / 2])
       }
       const hoverOrActive = selected === p.id || hover === p
-      let alpha = traced?.size && !traced.has(p.id) ? 0.38 : 1
+      const under = !hoverOrActive && !traced?.has(p.id) && !!faint?.has(p.id)
+      let alpha = traced?.size && !traced.has(p.id) ? 0.38 : under ? 0.3 : 1
       let fill =
         p.kind === 'machine'
           ? p.paused
@@ -440,15 +460,7 @@ function BlueprintCanvas({
               ? '#efd05b'
               : '#788599'
       if (detail === 'efficiency' && rated(p)) {
-        fill = p.paused
-          ? '#cd6350'
-          : p.efficiency === undefined
-            ? '#909eac'
-            : p.efficiency >= 95
-              ? '#35c086'
-              : p.efficiency >= 70
-                ? '#edb347'
-                : '#d25a49'
+        fill = FILLS[stateOf(p)]
       }
       if (detail === 'exhaust') {
         const checked = vents.get(p.id)
@@ -490,7 +502,7 @@ function BlueprintCanvas({
       ctx.fillRect(-a / 2, -b / 2, a, b)
       if (a > 3) ctx.strokeRect(-a / 2, -b / 2, a, b)
       ctx.rotate(-p.yaw)
-      if (Math.min(a, b) > 21) {
+      if (Math.min(a, b) > 21 && !under) {
         const side = Math.min(52, Math.min(a, b) * 0.89)
         const key = pictureId(p)
         const img = key && icons.get(key)
@@ -502,7 +514,7 @@ function BlueprintCanvas({
           ctx.drawImage(img, -side * 0.46, -side * 0.46, side * 0.92, side * 0.92)
         }
         // Close up, the part in the middle and its state along the edge.
-        const plate = detail === 'efficiency' && rated(p) && !!img && Math.min(a, b) > 38
+        const plate = detail === 'efficiency' && rated(p) && !!img && Math.min(a, b) > (bare ? 26 : 38)
         if (plate) {
           ctx.rotate(p.yaw)
           ctx.fillStyle = dark ? '#2b2b2e' : '#fbf8f2'
@@ -523,12 +535,14 @@ function BlueprintCanvas({
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           const wide = ctx.measureText(text).width + 14
+          // Close neighbors would cover a label on the edge.
+          const low = bare ? half - 10 : half
           ctx.fillStyle = fill
           ctx.beginPath()
-          ctx.roundRect(-wide / 2, half - 12, wide, 22, 4)
+          ctx.roundRect(-wide / 2, low - 12, wide, 22, 4)
           ctx.fill()
           ctx.fillStyle = '#10151d'
-          ctx.fillText(text, 0, half - 0.5)
+          ctx.fillText(text, 0, low - 0.5)
         } else if (
           (detail === 'efficiency' && rated(p)) ||
           (detail === 'findings' && findings.has(p.id))
@@ -705,7 +719,10 @@ function BlueprintCanvas({
     tool,
     overlay,
     marker,
-    tool === 'measure' || tool === 'site' || tool === 'area' || tool === 'draw' ? at : null,
+    faint,
+    tool === 'measure' || tool === 'site' || tool === 'area' || tool === 'draw' || tool === 'plan'
+      ? at
+      : null,
   ])
   const id = hover && productOf(hover)
   const interval = gridPitch(k)
@@ -768,21 +785,23 @@ function BlueprintCanvas({
           {terrain.detail.credit.text}
         </a>
       )}
-      <div className="map-readout">
-        <span style={{ width: bar * k }}>
-          {bar >= 1000 ? fmt(bar / 1000, 2) + ' km' : fmt(bar, 2) + ' m'}
-        </span>
-        {grid && <b>{interval} m grid</b>}
-        {label ? (
-          <b>{label}</b>
-        ) : (
-          marker && (
-            <b>
-              X {fmt(marker.x)} · Y {fmt(marker.y)} m
-            </b>
-          )
-        )}
-      </div>
+      {!bare && (
+        <div className="map-readout">
+          <span style={{ width: bar * k }}>
+            {bar >= 1000 ? fmt(bar / 1000, 2) + ' km' : fmt(bar, 2) + ' m'}
+          </span>
+          {grid && <b>{interval} m grid</b>}
+          {label ? (
+            <b>{label}</b>
+          ) : (
+            marker && (
+              <b>
+                X {fmt(marker.x)} · Y {fmt(marker.y)} m
+              </b>
+            )
+          )}
+        </div>
+      )}
       {node && !hover && tool === 'inspect' && (
         <div className="map-tip surface" style={{ left: cursor[0], top: cursor[1] }}>
           <strong>{nodeTitle(node)}</strong>
@@ -814,14 +833,37 @@ function BlueprintCanvas({
 }
 export function FactoryMap(props: Props) {
   const extent = props.frame
+  const { bare, tool } = props
+  const offered = !bare && tool === 'inspect'
+  const stacks = useMemo(() => (offered ? findStacks(props.world) : []), [offered, props.world])
+  const [floor, choose] = useState<{ key: string; index: number }>()
+  const [spread, lay] = useState<string>()
+  const single = floor && stacks.find((s) => s.key === floor.key)
+  const wide = stacks.find((s) => s.key === spread)
+  const world = useMemo(
+    () => (single && floor ? onlyFloor(props.world, single, floor.index) : props.world),
+    [props.world, single, floor],
+  )
+  // Higher floors are drawn last, so they lie on top and a click finds them first.
+  const sorted = useMemo(
+    () =>
+      stacks.length ? { ...world, places: world.places.toSorted((a, b) => a.at[2] - b.at[2]) } : world,
+    [world, stacks],
+  )
+  const faint = useMemo(
+    () => new Set(stacks.filter((s) => s !== single).flatMap((s) => [...s.covered])),
+    [stacks, single],
+  )
   const factor = 830 / Math.max(extent.width, extent.depth * 1.36)
-  const { atlas, bare, detail } = props.terrain
+  const { atlas, bare: empty, detail } = props.terrain
   const [left, top, right, bottom] = atlas
     ? [atlas.left, atlas.top, atlas.left + atlas.width, atlas.top + atlas.width]
-    : (bare && detail?.border) || [0, 0, 0, 0]
+    : (empty && detail?.border) || [0, 0, 0, 0]
   const at = (n: number, middle: number, size: number) => (n - middle + size / 2) * factor
+  // To plan, all squares fit next to the panel, also where that leaves a border.
+  const planning = tool === 'plan'
   const limits =
-    props.background === 'plain' || right <= left
+    planning || props.background === 'plain' || right <= left
       ? undefined
       : {
           left: at(left, extent.x, extent.width),
@@ -829,19 +871,107 @@ export function FactoryMap(props: Props) {
           right: at(right, extent.x, extent.width),
           bottom: at(bottom, extent.y, extent.depth),
         }
-  return (
+  const close = useCallback(() => lay(undefined), [])
+  const map = (
     <PanZoom
       label="Factory map"
       limits={limits}
       bottomMargin={24}
-      insetSelector={props.fitSite ? '.site-tools' : undefined}
+      insetSelector={props.fitSite || planning ? '.site-tools' : undefined}
       width={extent.width * factor}
       height={extent.depth * factor}
       maxScale={Math.max(6, 35 / factor)}
       minRatio={0.0009}
       minInitial={0.01}
       fitKey={extent.x + '-' + extent.y + '-' + props.world.name}
-      overlay={(pan) => <BlueprintCanvas {...props} extent={extent} factor={factor} pan={pan} />}
+      overlay={(pan) => (
+        <>
+          <BlueprintCanvas
+            {...props}
+            world={sorted}
+            faint={faint}
+            extent={extent}
+            factor={factor}
+            pan={pan}
+          />
+          <NearFloors
+            stacks={stacks}
+            at={(s) => [
+              pan.x + at(s.x, extent.x, extent.width) * pan.scale,
+              pan.y + at(s.y, extent.y, extent.depth) * pan.scale,
+            ]}
+            k={factor * pan.scale}
+            floor={floor}
+            choose={(s, index) => choose(index === null ? undefined : { key: s.key, index })}
+            spread={(s) => lay(s.key)}
+          />
+        </>
+      )}
     />
+  )
+  return (
+    <>
+      {map}
+      {wide && (
+        <FloorPlans
+          stack={wide}
+          terrain={props.terrain}
+          selected={props.selected}
+          onPick={props.onPick}
+          onClose={close}
+        />
+      )}
+    </>
+  )
+}
+// Offers the floors of the building nearest to the middle, once it is large enough to read.
+function NearFloors({
+  stacks,
+  at,
+  k,
+  floor,
+  choose,
+  spread,
+}: {
+  stacks: Stack[]
+  at: (s: Stack) => [number, number]
+  k: number
+  floor?: { key: string; index: number }
+  choose: (s: Stack, index: number | null) => void
+  spread: (s: Stack) => void
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [room, measure] = useState([0, 0])
+  useEffect(() => {
+    const el = ref.current?.parentElement
+    if (!el) return
+    const watch = new ResizeObserver(() => measure([el.clientWidth, el.clientHeight]))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  let near: Stack | undefined,
+    best = Infinity
+  for (const s of k > 2 ? stacks : []) {
+    const [x, y] = at(s)
+    const dx = Math.abs(x - room[0] / 2),
+      dy = Math.abs(y - room[1] / 2)
+    if (dx > (room[0] + s.width * k) / 2 || dy > (room[1] + s.depth * k) / 2) continue
+    if (dx + dy < best) {
+      best = dx + dy
+      near = s
+    }
+  }
+  return (
+    <>
+      <span ref={ref} hidden />
+      {near && (
+        <FloorBar
+          stack={near}
+          floor={floor?.key === near.key ? floor.index : null}
+          choose={(i) => choose(near, i)}
+          spread={() => spread(near)}
+        />
+      )}
+    </>
   )
 }

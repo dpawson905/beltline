@@ -11,6 +11,7 @@ import {
   type XYZ,
   type Path,
   type PipeNet,
+  type ShellPart,
   type SocketEnd,
   type Train,
   type TrainStop,
@@ -78,6 +79,13 @@ type Chain = {
   beltsInChain?: { beltRef?: Ref; startsAtLength: number; endsAtLength: number }[]
   items?: { item?: { itemReference?: Ref }; position: number }[]
 }
+// What a building is made of around its machines. Whole foundations are kept as bases.
+const SHELL = /^Build_.*(Wall|Glass|Beam|Found|AsphaltRound|Ramp|Stair|Railing)/,
+  NO_SHELL = /^Build_(PowerPole|Conveyor|Pipe)|Passthrough/,
+  WHOLE = /Build_.*Foundation.*8x/i,
+  SMALL = /8x[124]x/
+const isShell = (type: string) =>
+  SHELL.test(type) && !NO_SHELL.test(type) && (!WHOLE.test(type) || SMALL.test(type))
 function curve(data: Properties, origin: XYZ, rotation: number) {
   const points: XYZ[] = []
   const transform = (q: Vector): XYZ => [
@@ -138,6 +146,14 @@ export function extract(world: World, objects: SaveObject[]) {
     const height = Number(type.match(/8x(?:8x)?(1|2|4)_/i)?.[1] ?? 1)
     const [x, y, z] = inMeters(t.translation)
     if ([x, y, z].every(Number.isFinite)) world.bases.push([x, y, z, yaw(t.rotation), height])
+  }
+  const shell = new Map<string, ShellPart[]>()
+  function addPart(type: string, { translation, rotation: q }: Transform, sizes: number[]) {
+    const row: ShellPart = [...inMeters(translation), q.x, q.y, q.z, q.w, ...sizes.map((n) => n / 100)]
+    if (!row.every(Number.isFinite)) return
+    const list = shell.get(type)
+    if (list) list.push(row)
+    else shell.set(type, [row])
   }
   for (const o of objects as Actor[]) {
     if (o.type === 'SaveComponent') {
@@ -206,9 +222,12 @@ export function extract(world: World, objects: SaveObject[]) {
     }
     if (o.typePath.endsWith('.FGLightweightBuildableSubsystem')) {
       const special = o.specialProperties as {
-        buildables?: { typeReference: Ref; instances: { transform: Transform }[] }[]
+        buildables?: {
+          typeReference: Ref
+          instances: { transform: Transform; instanceSpecificData?: Partial<Dynamic> }[]
+        }[]
       }
-      for (const b of special.buildables ?? [])
+      for (const b of special.buildables ?? []) {
         if (/Build_.*Foundation.*8x/i.test(idOf(b.typeReference.pathName))) {
           for (const entry of b.instances) addBase(entry.transform, idOf(b.typeReference.pathName))
         } else if (/^Build_(Ramp|Stair).*_8x/i.test(idOf(b.typeReference.pathName)))
@@ -216,6 +235,11 @@ export function extract(world: World, objects: SaveObject[]) {
             const [x, y, z] = inMeters(t.translation)
             if ([x, y, z].every(Number.isFinite)) (world.ramps ??= []).push([x, y, z, yaw(t.rotation)])
           }
+        const type = idOf(b.typeReference.pathName)
+        if (isShell(type))
+          for (const { transform, instanceSpecificData } of b.instances)
+            addPart(type, transform, [asNumber(instanceSpecificData?.properties?.BeamLength), 0, 0])
+      }
     }
     if (o.typePath.endsWith('.FGMapManager')) {
       const bytes = (o.properties.mFogOfWarRawData as Property | undefined)?.values
@@ -240,6 +264,8 @@ export function extract(world: World, objects: SaveObject[]) {
     if (o.type !== 'SaveEntity' || !o.transform) continue
     const data = o.properties as Properties
     const type = idOf(o.typePath)
+    if (isShell(type))
+      addPart(type, o.transform, [asNumber(data.Length), asNumber(data.Height), asNumber(data.Radius)])
     if (/^Build_.*Foundation.*8x/i.test(type)) {
       addBase(o.transform, type)
       continue
@@ -428,6 +454,7 @@ export function extract(world: World, objects: SaveObject[]) {
         stops,
       }
     })
+  if (shell.size) world.shell = [...shell].map(([type, parts]) => ({ type, parts }))
   for (const [a, list] of links)
     if (ids.has(a)) for (const b of list) if (ids.has(b)) world.links.push([a, b])
   if (nets.size)

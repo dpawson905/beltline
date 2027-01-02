@@ -28,6 +28,7 @@ import { walkCamera, hillside } from './street'
 import { directShadows, differentDecks } from './shadows'
 import { platform, workspaceGrid } from './floor'
 import { foundationGrid } from './grid'
+import { arrows, building, land, openSide } from './surroundings'
 import { conveyors, worldBase, worldLines } from './conveyors'
 import { paint, studio } from './studio'
 import { FOUNDATION, disposeModels, type LocalModels } from './localModels'
@@ -41,7 +42,7 @@ export type Viewer = {
   trace: (id: string | null) => void
   pose: () => Pose
   orient: (pose: Pose) => void
-  appearance: (dark: boolean, showGrid: boolean) => void
+  appearance: (dark: boolean, showGrid: boolean, solid?: boolean) => void
   reset: () => void
   zoom: (factor: number) => void
   view: (axis: 'x' | 'y' | 'z' | 'iso') => void
@@ -160,12 +161,22 @@ export function viewer(
   const material = paint()
   const grid = layout.street?.land ? undefined : workspaceGrid(root, layout)
   if (layout.street?.land) hillside(root, layout.street)
+  const base = new Group()
+  root.add(base)
+  const shape =
+    layout.world && (layout.panels || layout.ground)
+      ? building(root, layout.panels ?? [], layout.slabs ?? [])
+      : undefined
+  const ground = layout.ground && land(root, layout.ground, () => redraw())
+  const point = layout.directions && arrows(root, layout.directions)
+  canvas.dataset.panels = String(layout.panels?.length ?? 0)
+  canvas.dataset.directions = String(layout.directions?.length ?? 0)
   if (
     layout.world &&
     !((layout.street || layout.detailed) && layout.slabs?.length && models.has(FOUNDATION))
   )
-    worldBase(root, layout)
-  else platform(root, layout, material, models)
+    worldBase(base, layout)
+  else platform(base, layout, material, models)
   const machines = buildings(root, layout, material, models)
   function staticLines(layout: Layout) {
     worldLines(
@@ -236,6 +247,8 @@ export function viewer(
   controls.rotateSpeed = 0.67
   controls.zoomSpeed = 1.14
   controls.screenSpacePanning = true
+  // A world is wide. Zoom in on what the mouse points at.
+  controls.zoomToCursor = !!layout.world
   const outlineGeometry = new BoxGeometry()
   const selection = new LineSegments(
     new EdgesGeometry(outlineGeometry),
@@ -255,15 +268,22 @@ export function viewer(
   const redraw = () => {
     dirty = true
   }
-  const appearance = (dark: boolean, showGrid: boolean) => {
+  const appearance = (dark: boolean, showGrid: boolean, solid = true) => {
     canvas.dataset.theme = dark ? 'dark' : 'light'
-    const base = dark ? '#151516' : '#cdc8bf'
-    background.set(base)
+    const tone = dark ? '#151516' : '#cdc8bf'
+    background.set(tone)
+    if (shape) {
+      base.visible = solid
+      shape(solid)
+      canvas.dataset.building = solid ? 'solid' : 'clear'
+    }
+    if (ground) ground.mesh.visible = showGrid
     if (grid) {
-      grid.visible = showGrid
-      grid.material.uniforms.base.value.set(base)
+      // The land takes the place of the grid.
+      grid.visible = ground ? !showGrid : showGrid
+      grid.material.uniforms.base.value.set(tone)
       grid.material.uniforms.line.value.set(dark ? '#2c2b2b' : '#b8b1a5')
-      canvas.dataset.gridVisible = String(showGrid)
+      canvas.dataset.gridVisible = String(grid.visible)
     }
     redraw()
   }
@@ -516,6 +536,17 @@ export function viewer(
   canvas.addEventListener('pointerup', pick)
   canvas.addEventListener('keydown', keydown)
   reset()
+  if (layout.focus && !street.active) {
+    const side = layout.ground ? openSide(layout.ground, layout.focus) : [1, 1]
+    controls.target.set(...layout.focus.at)
+    camera.position
+      .set(side[0], 1, side[1])
+      .normalize()
+      .multiplyScalar(extent * 3)
+      .add(controls.target)
+    controls.update()
+    zoom(Math.max(1, extent / layout.focus.size))
+  }
   walk(!!layout.street)
   const render = () => {
     if (dirty) {
@@ -542,6 +573,11 @@ export function viewer(
       events.onZoom(currentZoom)
     }
     animate?.(elapsed)
+    point?.(
+      street.active
+        ? 8
+        : (host.clientHeight * camera.zoom) / Math.max(0.001, camera.top - camera.bottom),
+    )
     const eye = aim()
     canvas.dataset.projection = eye === lens ? 'perspective' : 'orthographic'
     renderer.render(scene, street.active ? street.camera : eye)
@@ -593,6 +629,7 @@ export function viewer(
       canvas.removeEventListener('pointerup', pick)
       canvas.removeEventListener('keydown', keydown)
       street.destroy()
+      ground?.stop()
       controls.dispose()
       disposeStudio()
       disposeTree(root)

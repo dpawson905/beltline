@@ -63,6 +63,7 @@ export function surveyLayout(
     wires: world.wires?.filter((w) => inside(w.from.at) || inside(w.to.at)),
     bases: world.bases.filter(([a, b]) => inside([a, b])),
     paths: world.paths.filter((p) => p.points.some(inside)),
+    shell: world.shell?.map((s) => ({ ...s, parts: s.parts.filter(inside) })),
   }
   const nearest = subset.places
     .slice()

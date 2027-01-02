@@ -78,9 +78,12 @@ export type PipeNet = {
   pipes: string[]
   joins?: [string, string][]
 }
+export type ShellPart = [number, number, number, ...number[]]
 export type World = {
   source: 'sample' | 'save' | 'blueprint' | 'design'
   name: string
+  // Whose world this is, when a friend shares it.
+  shared?: string
   session?: string
   version?: number
   build?: number
@@ -89,6 +92,9 @@ export type World = {
   paths: Path[]
   bases: [number, number, number, number, number?][]
   ramps?: [number, number, number, number][]
+  // Walls, glass, beams and the like, by type. Each part is where it is, how it is turned
+  // as a quaternion, and the length, height and radius where the game stores them.
+  shell?: { type: string; parts: ShellPart[] }[]
   wires?: Wire[]
   landmarks?: {
     kind: 'hub' | 'elevator' | 'mam' | 'sink' | 'train' | 'player'

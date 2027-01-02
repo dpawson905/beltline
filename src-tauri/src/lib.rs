@@ -16,6 +16,7 @@ pub mod reader;
 mod saves;
 mod setup;
 pub mod tiles;
+mod together;
 mod updates;
 pub mod world;
 
@@ -52,6 +53,17 @@ pub fn run() {
             commands::stop_map,
             commands::ask_game,
             commands::own_mod,
+            commands::together_watch,
+            commands::together_share,
+            commands::together_renew,
+            commands::together_code,
+            commands::together_answer,
+            commands::together_remove,
+            commands::together_join,
+            commands::together_rejoin,
+            commands::together_forget,
+            commands::together_stop,
+            commands::together_world,
             updates::find_update,
             updates::install_update,
         ]);
@@ -73,6 +85,18 @@ pub fn run() {
         Ok(())
     });
 
-    app.run(tauri::generate_context!())
+    let app = app
+        .build(tauri::generate_context!())
         .expect("Beltline could not start");
+    if let Ok(folder) = tauri::Manager::path(&app).app_local_data_dir() {
+        together::prepare(&folder);
+    }
+    app.run(|_, event| {
+        // Friends hear that you left, and the router closes the port again.
+        if let tauri::RunEvent::Exit = event
+            && let Ok(hub) = together::hub()
+        {
+            tauri::async_runtime::block_on(hub.stop());
+        }
+    });
 }

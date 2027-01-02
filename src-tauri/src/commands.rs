@@ -1,7 +1,7 @@
 //! Everything the page can ask for. Each request runs away from the window, so
 //! the screen never waits for a file or a calculation.
 
-use crate::{flows, game, improve, inventory, optimize, saves, setup, world};
+use crate::{flows, game, improve, inventory, optimize, saves, setup, together, world};
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
 use std::collections::VecDeque;
@@ -168,4 +168,65 @@ pub fn own_mod() -> bool {
 #[tauri::command]
 pub async fn ask_game(tool: String, input: serde_json::Value) -> Res<serde_json::Value> {
     game::ask(&tool, input).await
+}
+
+/// Tells the page about everything that happens while planning together.
+#[tauri::command]
+pub async fn together_watch(tell: Channel<together::Status>) -> Res<()> {
+    together::hub()?.watch(Box::new(move |status| {
+        let _ = tell.send(status);
+    }));
+    Ok(())
+}
+async fn packed(save: String) -> Res<together::Packed> {
+    away(move || {
+        let (name, file) = saves::read(&save)?;
+        together::pack(&name, &file)
+    })
+    .await
+}
+#[tauri::command]
+pub async fn together_share(name: String, save: String) -> Res<()> {
+    together::hub()?.share(&name, packed(save).await?).await
+}
+#[tauri::command]
+pub async fn together_renew(save: String) -> Res<bool> {
+    together::hub()?.renew(packed(save).await?)
+}
+#[tauri::command]
+pub async fn together_code() -> Res<()> {
+    together::hub()?.new_code()
+}
+#[tauri::command]
+pub async fn together_answer(id: String, yes: bool) -> Res<()> {
+    together::hub()?.answer(&id, yes)
+}
+#[tauri::command]
+pub async fn together_remove(id: String) -> Res<()> {
+    together::hub()?.remove_friend(&id)
+}
+#[tauri::command]
+pub async fn together_join(name: String, code: String) -> Res<()> {
+    together::hub()?.join(&name, &code).await
+}
+#[tauri::command]
+pub async fn together_rejoin(id: String) -> Res<()> {
+    together::hub()?.rejoin(&id).await
+}
+#[tauri::command]
+pub async fn together_forget(id: String) -> Res<()> {
+    together::hub()?.forget_host(&id)
+}
+#[tauri::command]
+pub async fn together_stop() -> Res<()> {
+    together::hub()?.stop().await;
+    Ok(())
+}
+/// The friend's world, in the same form as one of your own.
+#[tauri::command]
+pub async fn together_world() -> Res<Response> {
+    let world = together::hub()?.world();
+    Ok(Response::new(
+        world.ok_or("The map has not arrived yet.")?.to_vec(),
+    ))
 }

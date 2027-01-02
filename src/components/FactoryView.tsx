@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Waypoints,
+  Blinds,
   Grid2X2,
   ArrowBigDown,
   ArrowBigUp,
@@ -91,6 +92,10 @@ export default function FactoryView({
   }
   const dark = useDark()
   const [grid, toggleGrid] = useState(true)
+  // Seeing through thousands of parts is slow, and shows less.
+  const parts = (source.panels?.length ?? 0) + (source.slabs?.length ?? 0)
+  const [chosen, chooseSolid] = useState<boolean>()
+  const solid = chosen ?? (!!source.street || parts > 4000)
   const [traceId, trace] = useState<string | null>(initialTrace ?? null)
   const connections = useMemo(() => (route ? junctions(route) : []), [route])
   const network = useMemo(() => {
@@ -120,13 +125,33 @@ export default function FactoryView({
   const [full, setFull] = useState(false)
   const toolbar = useDismiss<HTMLDivElement>(menu !== null, () => setMenu(null))
   const art = useArt()
-  const control = useRef({ selected, focusOnSelect, running, rate, dark, grid, highlighted, walking })
-  useEffect(() => {
-    control.current = { selected, focusOnSelect, running, rate, dark, grid, highlighted, walking }
+  const control = useRef({
+    selected,
+    focusOnSelect,
+    running,
+    rate,
+    dark,
+    grid,
+    solid,
+    highlighted,
+    walking,
   })
   useEffect(() => {
-    api.current?.appearance(dark, grid)
-  }, [dark, grid])
+    control.current = {
+      selected,
+      focusOnSelect,
+      running,
+      rate,
+      dark,
+      grid,
+      solid,
+      highlighted,
+      walking,
+    }
+  })
+  useEffect(() => {
+    api.current?.appearance(dark, grid, solid)
+  }, [dark, grid, solid])
   const pick = useRef(onPick)
   useEffect(() => {
     pick.current = onPick
@@ -167,7 +192,7 @@ export default function FactoryView({
         else if (!previous.current && initialTop && !layout.world) api.current.view('y')
         lastFloor.current = floor
         if (c.walking && !layout.street) api.current.walk(true)
-        api.current.appearance(c.dark, c.grid)
+        api.current.appearance(c.dark, c.grid, c.solid)
         api.current.select(c.selected, c.focusOnSelect)
         api.current.trace(c.highlighted)
         api.current.play(c.running ? c.rate : 0)
@@ -365,6 +390,15 @@ export default function FactoryView({
                 >
                   <Grid2X2 />
                 </IconButton>
+                {!!layout.panels?.length && (
+                  <IconButton
+                    label={solid ? 'See through the building' : 'Show the building solid'}
+                    aria-pressed={!solid}
+                    onClick={() => chooseSolid(!solid)}
+                  >
+                    <Blinds />
+                  </IconButton>
+                )}
                 <IconButton
                   label="Camera views and snapshot"
                   aria-expanded={menu === 'camera'}
@@ -419,7 +453,8 @@ export default function FactoryView({
                     )}
                     {!layout.street?.land && (
                       <button type="button" aria-pressed={grid} onClick={() => toggleGrid(!grid)}>
-                        Foundation grid{grid && <Check />}
+                        {layout.ground ? 'Map below' : 'Foundation grid'}
+                        {grid && <Check />}
                       </button>
                     )}
                     {layout.physical && (

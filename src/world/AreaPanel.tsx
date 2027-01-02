@@ -36,7 +36,8 @@ export function useAreas(world: World) {
     focus(undefined)
     review(undefined)
     fail('')
-  }, [world])
+    // A friend's map renews itself. That is still the same world.
+  }, [world.shared ? world.shared + world.name : world])
   const scope = useMemo(() => (current ? areaWorld(world, current) : world), [current, world])
   function persist(rows: Area[]) {
     try {

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 type Res<T> = Result<T, String>;
-// Everything the page may ask the game. Nothing here moves the player or changes the
-// game's rules. Only our own mod gives items, and only unlocked ones.
+// Everything the page may ask the game. Nothing here changes the game's
+// rules. Only our own mod gives items, only unlocked ones, and moves the player.
 const ALLOWED: [&str; 8] = [
     "get_player_state",
     "get_ground_z",
@@ -32,6 +32,7 @@ const GIVE: &str = "give_player";
 const ROAD: &str = "build_road";
 const ROADS: &str = "list_roads";
 const PLANTS: &str = "clear_plants";
+const GO: &str = "go_to";
 const OURS: &str = "BeltlineLink";
 const THEIRS: &str = "SatisfactoryMCP";
 const CLOSED: &str =
@@ -152,7 +153,7 @@ fn allowed(tool: &str, input: &Value, ours: bool) -> bool {
     match tool {
         DISMANTLE => exact(input),
         REMOVE_FLOOR | CLOCK => ours && exact(input),
-        SHARDS | PLAYERS | GIVE | ROAD | ROADS | PLANTS => ours,
+        SHARDS | PLAYERS | GIVE | ROAD | ROADS | PLANTS | GO => ours,
         _ => ALLOWED.contains(&tool),
     }
 }
@@ -228,5 +229,8 @@ mod tests {
         assert!(!allowed(GIVE, &json!({}), false));
         assert!(allowed(ROAD, &json!({}), true));
         assert!(!allowed(ROAD, &json!({}), false));
+        assert!(allowed(GO, &json!({}), true));
+        assert!(!allowed(GO, &json!({}), false));
+        assert!(!allowed("teleport_player", &json!({}), true));
     }
 }

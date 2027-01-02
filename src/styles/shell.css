@@ -246,3 +246,63 @@
     --board-bottom: 16.1rem;
   }
 }
+
+.together-button.on {
+  color: var(--accent, #fa9549);
+}
+.together-toast {
+  bottom: 4.9rem;
+}
+.together h3 {
+  margin: 0 0 0.6rem;
+}
+.together .button.full {
+  margin-top: 0.6rem;
+}
+.together-name {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 1.2rem;
+}
+.together-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+.together-row > span,
+.together-row > .button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.together-row small {
+  display: block;
+  margin: 0;
+}
+.together-row .dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--line, #b6bdc9);
+}
+.together-row .dot.on {
+  background: #38c482;
+}
+.together-ask {
+  flex-wrap: wrap;
+  margin: 0.8rem 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.4rem;
+}
+.together-ask > span {
+  flex: 1 1 100%;
+}
+.together-code {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--control-border, #b6bdc9);
+  border-radius: 0.4rem;
+  font-family: monospace;
+  word-break: break-all;
+  resize: none;
+}

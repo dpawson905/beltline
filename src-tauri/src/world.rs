@@ -110,6 +110,14 @@ pub struct Mark {
     #[serde(skip_serializing_if = "Option::is_none")]
     name: Option<String>,
 }
+/// Walls, glass, beams and the like: where they are, how they are turned, and the
+/// length, height and radius where the game stores them.
+#[derive(Serialize)]
+pub struct Shell {
+    #[serde(rename = "type")]
+    class: String,
+    parts: Vec<[f64; 10]>,
+}
 #[derive(Serialize)]
 pub struct Stop {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -164,6 +172,8 @@ pub struct World {
     bases: Vec<[f64; 5]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     ramps: Option<Vec<[f64; 4]>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shell: Option<Vec<Shell>>,
     pub links: Vec<(String, String)>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wires: Option<Vec<Wire>>,
@@ -178,6 +188,21 @@ pub struct World {
     /// What has been explored. It travels next to the rest, not in it.
     #[serde(skip)]
     pub fog: Option<Vec<u8>>,
+}
+impl World {
+    /// Leaves out what a friend does not need to see the map: the name of the file,
+    /// what is stored away, and the recipes you found.
+    pub fn keep_private(&mut self) {
+        if let Some(session) = &self.session {
+            self.name = session.clone();
+        }
+        self.recipes = None;
+        for p in &mut self.places {
+            if p.kind != Some(Kind::Machine) {
+                (p.input, p.output) = (None, None);
+            }
+        }
+    }
 }
 
 pub fn last(path: &str) -> &str {
@@ -206,6 +231,7 @@ struct Class {
     foundation: Option<f64>,
     light: Option<f64>,
     ramp: bool,
+    shell: bool,
     wire: bool,
     line: Option<Line>,
     lift: bool,
@@ -225,6 +251,9 @@ rules! {
     LIGHT = "(?i)Build_.*Foundation.*8x";
     HEIGHT = "(?i)8x(?:8x)?(1|2|4)_";
     RAMP = "(?i)^Build_(Ramp|Stair).*_8x";
+    SHELL = "^Build_.*(Wall|Glass|Beam|Found|AsphaltRound|Ramp|Stair|Railing)";
+    NO_SHELL = "^Build_(PowerPole|Conveyor|Pipe)|Passthrough";
+    SMALL = "8x[124]x";
     BELT = "(?i)^Build_(ConveyorBelt|ConveyorLift)";
     PIPE = "(?i)^Build_Pipeline(MK2|_)";
     PIPE_ONLY = "(?i)^Build_Pipeline(MK2)?_C";
@@ -284,6 +313,9 @@ impl Class {
             foundation: FOUNDATION.is_match(id).then(height),
             light: LIGHT.is_match(id).then(height),
             ramp: RAMP.is_match(id),
+            shell: SHELL.is_match(id)
+                && !NO_SHELL.is_match(id)
+                && (!LIGHT.is_match(id) || SMALL.is_match(id)),
             wire: id == "Build_PowerLine_C",
             line: if BELT.is_match(id) {
                 Some(Line::Belt)
@@ -431,6 +463,25 @@ fn extract(world: &mut World, objects: &[Object]) -> Res<()> {
             world.bases.push([x, y, z, yaw(t.rotation), height]);
         }
     };
+    let mut shell: IndexMap<String, Vec<[f64; 10]>> = IndexMap::new();
+    let mut part = |id: &str, t: &Transform, [length, height, radius]: [f64; 3]| {
+        let ([x, y, z], [a, b, c, d]) = (meters(t.translation), t.rotation);
+        let row = [
+            x,
+            y,
+            z,
+            a,
+            b,
+            c,
+            d,
+            length / 100.0,
+            height / 100.0,
+            radius / 100.0,
+        ];
+        if finite(&row) {
+            shell.entry(id.to_owned()).or_default().push(row);
+        }
+    };
     for o in objects {
         let class = &*o.class;
         if !o.entity {
@@ -523,14 +574,19 @@ fn extract(world: &mut World, objects: &[Object]) -> Res<()> {
             for (path, rows) in o.light()? {
                 let c = Class::new(&path);
                 if let Some(height) = c.light {
-                    rows.iter().for_each(|t| base(t, height));
+                    rows.iter().for_each(|(t, _)| base(t, height));
                 } else if c.ramp {
                     let ramps = world.ramps.get_or_insert_default();
-                    for t in rows {
+                    for (t, _) in &rows {
                         let [x, y, z] = meters(t.translation);
                         if finite(&[x, y, z]) {
                             ramps.push([x, y, z, yaw(t.rotation)]);
                         }
+                    }
+                }
+                if c.shell {
+                    for (t, length) in &rows {
+                        part(&c.id, t, [*length, 0.0, 0.0]);
                     }
                 }
             }
@@ -557,6 +613,11 @@ fn extract(world: &mut World, objects: &[Object]) -> Res<()> {
     for o in objects {
         let Some(t) = o.transform else { continue };
         let class = &classes[&*o.class];
+        if class.shell {
+            let data = o.props()?;
+            let of = |name| data.num(name).unwrap_or(0.0);
+            part(&class.id, &t, [of("Length"), of("Height"), of("Radius")]);
+        }
         if let Some(height) = class.foundation {
             base(&t, height);
             continue;
@@ -806,6 +867,12 @@ fn extract(world: &mut World, objects: &[Object]) -> Res<()> {
             });
         }
         world.trains = Some(list);
+    }
+    if !shell.is_empty() {
+        let list = shell
+            .into_iter()
+            .map(|(class, parts)| Shell { class, parts });
+        world.shell = Some(list.collect());
     }
     for (a, list) in links {
         if ids.contains(&a) {

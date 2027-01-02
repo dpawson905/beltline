@@ -5,6 +5,8 @@ import type { Point } from '../scene/geometry'
 import type { Lift } from '../core/routing'
 import { footprint } from '../scene/dimensions'
 import { bounds } from './spatial'
+import { directions } from './directions'
+import { panels } from './shell'
 
 // Resolve cable endpoints from the installed building sockets. Older saves
 // and unsupported models fall back to a point above the actor origin.
@@ -114,6 +116,11 @@ export function worldLayout(
         tint: p.paused ? 0xdf9491 : undefined,
       }
     }),
+    panels: world.shell && panels(world, frame),
+    directions: directions(world).map(({ path, points }) => ({
+      pipe: path.kind === 'pipe',
+      points: points.map(([a, b, c]): Point => [a - x, c - z, b - y]),
+    })),
     slabs: world.bases.map(([a, b, c, yaw, h]) => ({
       x: a - x,
       z: b - y,

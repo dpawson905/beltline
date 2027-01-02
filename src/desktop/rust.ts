@@ -15,14 +15,15 @@ export async function call<T>(name: string, body?: Body, headers?: Record<string
 // Rust keeps the worlds it opened last, so later questions only send a number.
 const numbers = new WeakMap<World, number>()
 export const inRust = (world?: World) => (world ? numbers.get(world) : undefined)
-function unpack(data: ArrayBuffer): World {
+export function unpack(data: ArrayBuffer): World {
   const size = new DataView(data).getUint32(0, true)
   const { id, world } = JSON.parse(new TextDecoder().decode(new Uint8Array(data, 4, size))) as {
-    id: number
+    // A friend's world has none.
+    id?: number
     world: World
   }
   if (data.byteLength > size + 4) world.fog = new Uint8Array(data.slice(size + 4))
-  numbers.set(world, id)
+  if (id !== undefined) numbers.set(world, id)
   return world
 }
 export const readSave = async (id: string) => unpack(await call<ArrayBuffer>('read_save', { id }))

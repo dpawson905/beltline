@@ -38,6 +38,9 @@ export function selectLayer(world: World, layers: Layers): World {
     ),
     paths,
     bases: layers.foundations ? world.bases.filter((p) => visible(p[2])) : [],
+    shell: layers.foundations
+      ? world.shell?.map((s) => ({ ...s, parts: s.parts.filter((p) => visible(p[2])) }))
+      : [],
     ramps: layers.foundations ? world.ramps?.filter((p) => visible(p[2])) : [],
   }
 }

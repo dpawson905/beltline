@@ -82,6 +82,10 @@ export function areaWorld(world: World, b: Area): World {
   }
   const bases = world.bases.filter(([x, y]) => contains(b, x, y))
   const ramps = world.ramps?.filter(([x, y]) => contains(b, x, y))
+  const shell = world.shell?.map((s) => ({
+    ...s,
+    parts: s.parts.filter(([x, y]) => contains(b, x, y)),
+  }))
   const landmarks = world.landmarks?.filter(({ at }) => contains(b, at[0], at[1]))
   const wires = world.wires?.filter((w) => ids.has(w.from.id) && ids.has(w.to.id))
   const links = world.links.filter(([from, to]) => ids.has(from) && ids.has(to))
@@ -92,6 +96,7 @@ export function areaWorld(world: World, b: Area): World {
     paths,
     bases,
     ramps,
+    shell,
     landmarks,
     links,
     wires,

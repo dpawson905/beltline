@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   FolderClock,
   MapPinned,
+  Navigation,
   Footprints,
   Grid2X2,
   Compass,
@@ -19,6 +20,7 @@ import {
   FileDiff,
   FolderOpen,
   Layers,
+  LayoutGrid,
   Map,
   PackageOpen,
   RotateCcw,
@@ -41,6 +43,7 @@ import { Button, IconButton, Modal, SearchField, Select, Sidebar, Tabs, Toggle }
 import { fromRecipe } from '../monitor/frm'
 import { ventReport } from './exhaust'
 import { areaFrame, rectangle, type Area } from './areas'
+import { PlanPanel, useBoard } from './PlanBoard'
 import { AreaList, AreaReport, AreaBar, useAreas } from './AreaPanel'
 import { setExploredOnly, useExploredOnly } from './explored'
 import { FactoryMap, type Cursor, type MapTool, type MapDetail } from './FactoryMap'
@@ -49,6 +52,7 @@ import { LocalSaves } from './LocalSaves'
 import { siteGeometry } from './blueprintSite'
 import { DrawPanel, useDrawing } from './DrawPanel'
 import { isDesktop } from '../core/desktop'
+import { GoHere, type Target } from './GoHere'
 import { SiteList, SiteTools, siteFrame, useSites, type SiteRequest } from './Siting'
 import { ResourceInfo, ResourceSurvey } from './ResourcesPanel'
 import { projectToScene } from './site'
@@ -57,7 +61,7 @@ import { safePlan } from '../core/plan'
 import { surveyLayout, type Survey } from './survey'
 import { pictureOf, useTerrain } from './atlas'
 import { bounds } from './spatial'
-import { atlasFrame, visibleNodes, type Basemap, type ResourceNode } from './land'
+import { atlasFrame, elevation, visibleNodes, type Basemap, type ResourceNode } from './land'
 import {
   diagnose,
   nameOfPlace,
@@ -73,6 +77,7 @@ import { compareWorlds, configuredRates } from './compare'
 import { sampleWorld } from './sample'
 import { elevations, selectLayer, type Layers as Filters } from './spatial'
 import { worldLayout } from './layout'
+import { firstLook, groundOf } from './ground'
 import { CauseList } from './CausesPanel'
 import { causeFinding, findCauses, type Cause } from './causes'
 import { readFlows, type Flows, type Forecast } from './flows'
@@ -550,6 +555,7 @@ export default function Explorer({
     [resource, resources] = useState('')
   const [survey, walk] = useState<Survey>()
   const [detail, setDetail] = useState<MapDetail>('products')
+  const [target, aim] = useState<Target>()
   const [tool, selectTool] = useState<MapTool>('inspect'),
     [measure, tape] = useState<Cursor[]>([])
   const [node, pickNode] = useState<ResourceNode>()
@@ -577,10 +583,11 @@ export default function Explorer({
     [atlas],
   )
   const bg = atlas ? base : bare && base !== 'plain' ? pictureOf(terrain) : 'plain'
-  const decked = filters.foundations ?? (mode === 'map' && bg === 'real')
+  const decked = filters.foundations ?? (mode === 'model' || (mode === 'map' && bg === 'real'))
   const areas = useAreas(world)
   const scope = areas.scope
   const draw = useDrawing()
+  const plan = useBoard(world, tool === 'plan')
   const shelf = useSites(world, atlas, restricted, project)
   const source = useMemo(() => {
     const p = safePlan(project).plan
@@ -656,9 +663,18 @@ export default function Explorer({
       resumePlacement.current = undefined
     }
   }, [pending, active, world])
+  // A friend's map renews itself while you look. That must not move it.
+  const still = useRef<{ name: string; frame: ReturnType<typeof bounds> }>(undefined)
+  const whole = useMemo(() => {
+    const name = world.shared && world.shared + world.name
+    if (name && still.current?.name === name) return still.current.frame
+    const frame = bounds(world)
+    still.current = name ? { name, frame } : undefined
+    return frame
+  }, [world])
   const factoryFrame = useMemo(
-    () => (areas.current ? areaFrame(areas.current) : all && atlas ? atlasFrame(atlas) : bounds(world)),
-    [world, atlas, all, areas.current],
+    () => (areas.current ? areaFrame(areas.current) : all && atlas ? atlasFrame(atlas) : whole),
+    [whole, atlas, all, areas.current],
   )
   const fitSite = tool === 'site' && !!shelf.preview
   const storageStop = shelf.pickup?.place
@@ -705,8 +721,23 @@ export default function Explorer({
       selectTool('inspect')
       return
     }
+    if (tool === 'plan') {
+      plan.click(spot)
+      return
+    }
     if (tool === 'draw') {
       draw.click(spot)
+      return
+    }
+    if (tool === 'go') {
+      const z = elevation(atlas, spot.x, spot.y)
+      if (atlas && z === undefined) {
+        fail('There is no land there.')
+        return
+      }
+      fail('')
+      aim({ x: spot.x, y: spot.y, z })
+      mark({ x: spot.x, y: spot.y })
       return
     }
     if (tool === 'site') {
@@ -869,6 +900,8 @@ export default function Explorer({
         : modelFrame
           ? {
               ...worldLayout(shown, modelFrame, art),
+              ground: groundOf(terrain, shown, modelFrame, restricted),
+              focus: firstLook(shown, modelFrame),
               proposals: areas.current ? [] : shelf.placed.map((p) => projectToScene(p, modelFrame)),
             }
           : null,
@@ -881,6 +914,7 @@ export default function Explorer({
       restricted,
       terrain.atlas,
       terrain.paint,
+      terrain.detail,
       scope.bases,
       areas.current,
       decked,
@@ -915,7 +949,7 @@ export default function Explorer({
       const { project, module, options, fromGuide, blueprint } = shelf.draft
       resumePlacement.current = { project, module, options, fromGuide, blueprint }
     }
-    onRecipes(w.source === 'save' && w.recipes?.length ? w.recipes : undefined)
+    if (!w.shared) onRecipes(w.source === 'save' && w.recipes?.length ? w.recipes : undefined)
     set(w)
     choose('map')
     pick(null)
@@ -938,14 +972,27 @@ export default function Explorer({
   }
   // Home hands over the save it has read already, and maybe a place to look at.
   const held = useRef<World>(undefined)
+  const shownBy = useRef<Handover>(undefined)
   useEffect(() => {
-    if (!active || !handed) return
-    if (held.current !== handed.world) {
+    if (!active || !handed || handed.quiet) return
+    // Asking for a friend's map again always brings it back.
+    if (held.current !== handed.world || (handed.world.shared && shownBy.current !== handed)) {
       held.current = handed.world
+      shownBy.current = handed
       next(handed.world)
     }
     if (handed.spot) centerMap(handed.spot[0], handed.spot[1])
   }, [handed, active])
+  // A newer map of the same friend. What is on screen stays, and placing is not disturbed.
+  const placing = !!shelf.draft
+  useEffect(() => {
+    if (!active || !handed?.quiet || placing || held.current === handed.world) return
+    const w = handed.world
+    if (!world.shared || world.shared !== w.shared || world.name !== w.name) return
+    held.current = w
+    set(w)
+    if (selected && ![...w.places, ...w.paths].some((p) => p.id === selected)) pick(null)
+  }, [handed, active, placing])
   useEffect(() => {
     exportData.current = () =>
       saveText(
@@ -1474,7 +1521,7 @@ export default function Explorer({
             onPath={without ? toggleRemoved : undefined}
             frame={reviewFrame ?? frame}
             marker={stopAt ?? review.marker ?? marker}
-            grid={grid}
+            grid={grid && tool !== 'plan'}
             background={bg}
             terrain={terrain}
             restricted={restricted}
@@ -1486,7 +1533,10 @@ export default function Explorer({
               checking || storageStop
                 ? undefined
                 : areas.overlay(
-                    tool === 'draw' ? draw.overlay : shelf.overlay,
+                    (...now) => {
+                      if (world.source !== 'blueprint') plan.overlay(...now)
+                      ;(tool === 'draw' ? draw : shelf).overlay(...now)
+                    },
                     tool === 'area' ? measure[0] : undefined,
                   )
             }
@@ -1553,7 +1603,28 @@ export default function Explorer({
                   <MapPinned />
                 </IconButton>
               )}
-              {isDesktop && world.source !== 'blueprint' && (
+              {world.source !== 'blueprint' && (
+                <IconButton
+                  label="Plan the map in squares"
+                  aria-pressed={tool === 'plan'}
+                  onClick={() => {
+                    if (tool === 'plan') {
+                      selectTool('inspect')
+                      return
+                    }
+                    shelf.cancel()
+                    clearFrame()
+                    areas.focus(undefined)
+                    // The squares cover the whole world, so start with all of it.
+                    if (atlas) overview(true)
+                    if (bg === 'plain' && atlas) changeBase(picture)
+                    selectTool('plan')
+                  }}
+                >
+                  <LayoutGrid />
+                </IconButton>
+              )}
+              {isDesktop && !world.shared && world.source !== 'blueprint' && (
                 <IconButton
                   label="Draw a platform or road"
                   aria-pressed={tool === 'draw'}
@@ -1565,6 +1636,19 @@ export default function Explorer({
                   }}
                 >
                   <PenLine />
+                </IconButton>
+              )}
+              {isDesktop && !world.shared && world.source === 'save' && (
+                <IconButton
+                  label="Go here in the game"
+                  aria-pressed={tool === 'go'}
+                  onClick={() => {
+                    shelf.cancel()
+                    aim(undefined)
+                    selectTool(tool === 'go' ? 'inspect' : 'go')
+                  }}
+                >
+                  <Navigation />
                 </IconButton>
               )}
               <IconButton
@@ -1596,7 +1680,17 @@ export default function Explorer({
               </IconButton>
             </div>
           )}
+          {tool === 'plan' && <PlanPanel plan={plan} onClose={() => selectTool('inspect')} />}
           {tool === 'draw' && <DrawPanel draw={draw} onClose={() => selectTool('inspect')} />}
+          {tool === 'go' && (
+            <GoHere
+              target={target}
+              onClose={() => {
+                mark(undefined)
+                selectTool('inspect')
+              }}
+            />
+          )}
           {tool === 'area' && (
             <div className="trace-note surface row">
               {measure.length ? 'Select the opposite corner' : 'Select the first corner of your factory'}

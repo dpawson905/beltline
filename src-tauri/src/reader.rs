@@ -440,17 +440,17 @@ impl<'a> Object<'a> {
         if self.layout.version < ITEM_STATE {
             r.reference()?;
         } else {
-            self.skip_state(r)?;
+            self.state(r)?;
         }
         Ok(path)
     }
-    fn skip_state(&self, r: &mut Reader<'a>) -> Res<()> {
-        if r.i32()? >= 1 {
-            r.reference()?;
-            let n = r.size()?;
-            r.take(n)?;
+    fn state(&self, r: &mut Reader<'a>) -> Res<Option<&'a [u8]>> {
+        if r.i32()? < 1 {
+            return Ok(None);
         }
-        Ok(())
+        r.reference()?;
+        let n = r.size()?;
+        Ok(Some(r.take(n)?))
     }
     pub fn chain(&self) -> Res<Chain<'a>> {
         let (_, mut r) = self.body()?;
@@ -473,8 +473,9 @@ impl<'a> Object<'a> {
         }
         Ok(Chain { belts, items })
     }
-    // Foundations and other parts the game stores together, by type.
-    pub fn light(&self) -> Res<Vec<(Text<'a>, Vec<Transform>)>> {
+    // Foundations and other parts the game stores together, by type. Beams say how long
+    // they are. For everything else that is 0.
+    pub fn light(&self) -> Res<Vec<Light<'a>>> {
         let (_, mut r) = self.body()?;
         let version = if self.layout.version >= LIGHT_VERSION {
             r.i32()?
@@ -486,7 +487,8 @@ impl<'a> Object<'a> {
             let class = r.reference()?;
             let mut rows = Vec::new();
             for _ in 0..r.count()? {
-                rows.push(r.transform(true)?);
+                let place = r.transform(true)?;
+                let mut length = 0.0;
                 for _ in 0..4 {
                     r.reference()?;
                 }
@@ -495,9 +497,15 @@ impl<'a> Object<'a> {
                 r.u8()?;
                 r.reference()?;
                 r.reference()?;
-                if version >= 2 {
-                    self.skip_state(&mut r)?;
+                if version >= 2
+                    && let Some(data) = self.state(&mut r)?
+                    && class.contains("Beam")
+                {
+                    length = Props::read(&mut Reader::new(data), self.layout)?
+                        .num("BeamLength")
+                        .unwrap_or(0.0);
                 }
+                rows.push((place, length));
                 if version >= 3 {
                     r.take(if self.layout.version >= PLAYER_INFO {
                         5
@@ -712,6 +720,9 @@ fn level<'a>(r: &mut Reader<'a>, top: Layout, main: bool, all: &mut Vec<Object<'
     all.append(&mut list);
     Ok(())
 }
+
+/// One type of part without an object of its own: where each is, and how long.
+pub type Light<'a> = (Text<'a>, Vec<(Transform, f64)>);
 
 /// The unpacked part of a save. It owns the bytes the objects point into.
 pub struct Save {
