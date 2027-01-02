@@ -79,7 +79,7 @@ namespace
 			GToken = FGuid::NewGuid().ToString(EGuidFormats::DigitsWithHyphens);
 			if (!FFileHelper::SaveStringToFile(GToken + LINE_TERMINATOR, *TokenPath, FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
 			{
-				UE_LOG(LogTemp, Warning, TEXT("[MCP] Could not write %s; token only in memory: %s"), *TokenPath, *GToken);
+				UE_LOG(LogTemp, Warning, TEXT("[MCP] Could not write %s; the Beltline app cannot connect without it."), *TokenPath);
 			}
 		}
 		UE_LOG(LogTemp, Display, TEXT("[MCP] Auth enabled (Authorization: Bearer ...). Token file: %s"), *TokenPath);
@@ -94,12 +94,17 @@ namespace
 
 	bool IsLocalOriginOrHost(const FString& V)
 	{
-		// Accept http(s)://127.0.0.1:*, http(s)://localhost:* and bare host forms.
-		if (V.IsEmpty()) return false;
-		return V.Contains(TEXT("127.0.0.1"), ESearchCase::IgnoreCase)
-			|| V.Contains(TEXT("localhost"), ESearchCase::IgnoreCase)
-			|| V.Equals(TEXT("[::1]"), ESearchCase::IgnoreCase)
-			|| V.StartsWith(TEXT("::1"));
+		// The name itself must match. "localhost.example.com" is someone else's.
+		FString Name = V;
+		if (!Name.RemoveFromStart(TEXT("http://"))) Name.RemoveFromStart(TEXT("https://"));
+		int32 Colon = INDEX_NONE;
+		if (Name.FindLastChar(TEXT(':'), Colon) && !Name.EndsWith(TEXT("]")))
+		{
+			const FString Port = Name.Mid(Colon + 1);
+			if (Port.IsEmpty() || !Port.IsNumeric()) return false;
+			Name.LeftInline(Colon);
+		}
+		return Name == TEXT("127.0.0.1") || Name == TEXT("[::1]") || Name.Equals(TEXT("localhost"), ESearchCase::IgnoreCase);
 	}
 
 	bool RecvUntil(FSocket* S, TArray<uint8>& Buf, const uint8* Seq, SIZE_T SeqLen, int32& OutSeqStart, int32 MaxBytes)

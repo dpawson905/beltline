@@ -11,7 +11,9 @@
 #include "Kismet/GameplayStatics.h"
 #include "CollisionQueryParams.h"
 #include "EngineUtils.h"
+#include "Internationalization/Regex.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 
 #include "FGCharacterPlayer.h"
@@ -47,6 +49,8 @@
 #include "Buildables/FGBuildableFactory.h"
 #include "Buildables/FGBuildableManufacturer.h"
 #include "FGFactoryConnectionComponent.h"
+#include "FGPipeConnectionComponent.h"
+#include "Hologram/FGPipelineHologram.h"
 #include "Hologram/FGConveyorAttachmentHologram.h"
 #include "Hologram/FGPipelineAttachmentHologram.h"
 
@@ -57,6 +61,7 @@
 #include "FGBuildableBeam.h"
 #include "BeltlineCurvedGlass.h"
 #include "AbstractInstanceManager.h"
+#include "Buildables/FGBuildablePassthroughBase.h"
 #include "Hologram/FGPassthroughHologram.h"
 #include "Buildables/FGBuildableFoundation.h"
 #include "Hologram/FGConveyorLiftHologram.h"
@@ -456,9 +461,12 @@ namespace
 			return {true, TEXT("{\"error\":\"x,y,z (meters) required\"}")};
 		}
 		FString Product;
-		if (!Args->TryGetStringField(TEXT("product"), Product) || Product.IsEmpty())
+		FString Wanted;
+		Args->TryGetStringField(TEXT("product"), Product);
+		Args->TryGetStringField(TEXT("recipe"), Wanted);
+		if (Product.IsEmpty() && Wanted.IsEmpty())
 		{
-			return {true, TEXT("{\"error\":\"product (localized substring) required\"}")};
+			return {true, TEXT("{\"error\":\"product (localized substring) or recipe (exact name) required\"}")};
 		}
 		double Radius = 10.0;
 		Args->TryGetNumberField(TEXT("radius_m"), Radius);
@@ -469,7 +477,7 @@ namespace
 			return {true, TEXT("{\"error\":\"no active game world\"}")};
 		}
 		FString Result;
-		RunOnGameThread([&World, X, Y, Z, Radius, &Product, &Result]()
+		RunOnGameThread([&World, X, Y, Z, Radius, &Product, &Wanted, &Result]()
 		{
 			const FVector C(X * 100.0, Y * 100.0, Z * 100.0);
 			AFGBuildableFactory* Mach = nullptr;
@@ -500,6 +508,12 @@ namespace
 			{
 				const UFGRecipe* RCD0 = RC ? RC.GetDefaultObject() : nullptr;
 				if (!RCD0) continue;
+				if (!Wanted.IsEmpty())
+				{
+					const FString RN = UFGRecipe::GetRecipeName(RC).ToString();
+					if (LowerUnicode(RN) != LowerUnicode(Wanted) && RC->GetName() != Wanted) continue;
+					Chosen = RC; ChosenName = RN; break;
+				}
 				for (const FItemAmount& P : RCD0->GetProducts())
 				{
 					const FString PN = ItemName(P.ItemClass);
@@ -516,7 +530,7 @@ namespace
 				{
 					const UFGRecipe* RCD0 = RC ? RC.GetDefaultObject() : nullptr;
 					if (!RCD0) continue;
-					for (const FItemAmount& P : RCD0->GetProducts()) { Candidates += ItemName(P.ItemClass) + TEXT("; "); }
+					Candidates += UFGRecipe::GetRecipeName(RC).ToString() + TEXT("; ");
 				}
 				Result = FString::Printf(TEXT("{\"error\":\"product not in machine recipes\",\"available\":[\"%s\"]}"), *Candidates);
 				return;
@@ -564,6 +578,12 @@ namespace
 			const FVector Start(X * 100.0, Y * 100.0, 50000.0);
 			const FVector End(X * 100.0, Y * 100.0, -50000.0);
 			FCollisionQueryParams Q(SCENE_QUERY_STAT(McpGroundZ), false);
+			// Nor is the head of someone who stands or hovers there.
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				const APlayerController* PC = It->Get();
+				if (PC && PC->GetPawn()) Q.AddIgnoredActor(PC->GetPawn());
+			}
 			bool bHit = World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Q);
 			// The top of a tree is not the ground.
 			for (int32 i = 0; i < 30 && bHit && PlantData(Cast<UHierarchicalInstancedStaticMeshComponent>(Hit.GetComponent())); ++i)
@@ -1626,6 +1646,7 @@ namespace
 							if (UPrimitiveComponent* P = Cast<UPrimitiveComponent>(C)) { NodeHit.Component = P; break; }
 						}
 					}
+					H->SetScrollRotateValue(FMath::RoundToInt32(Yaw));
 					H->PreHologramPlacement(NodeHit, false);
 					const bool bSnap = H->TrySnapToActor(NodeHit);
 					H->SetHologramLocationAndRotation(NodeHit);
@@ -1681,6 +1702,12 @@ namespace
 			if (YawDiff != 0)
 			{
 				H->ScrollRotate(YawDiff, 1);
+			}
+			// A water pump only turns when it is placed again with its new rotation.
+			if (bRealHit && H->IsA(AFGResourceExtractorHologram::StaticClass()))
+			{
+				H->SetScrollRotateValue(FMath::RoundToInt32(Yaw));
+				H->UpdateHologramPlacement(PlaceHit);
 			}
 
 			// flat_z: force the hologram onto one absolute plane (level floors regardless of terrain).
@@ -1772,6 +1799,139 @@ namespace
 				Best->IsConnected() ? TEXT("true") : TEXT("false"));
 		}
 		return Best;
+	}
+
+	// Where a pipe can join, in meters, and the way it faces.
+	TSharedRef<FJsonObject> PipePort(const UFGPipeConnectionComponent* C)
+	{
+		TSharedRef<FJsonObject> J = MakeShared<FJsonObject>();
+		const FVector P = C->GetComponentLocation() / 100, N = C->GetConnectorNormal();
+		const EPipeConnectionType Type = C->GetPipeConnectionType();
+		J->SetStringField(TEXT("class"), C->GetOwner() ? C->GetOwner()->GetClass()->GetName() : FString());
+		J->SetStringField(TEXT("type"), Type == EPipeConnectionType::PCT_CONSUMER ? TEXT("in") : Type == EPipeConnectionType::PCT_PRODUCER ? TEXT("out") : TEXT("any"));
+		J->SetNumberField(TEXT("x"), P.X);
+		J->SetNumberField(TEXT("y"), P.Y);
+		J->SetNumberField(TEXT("z"), P.Z);
+		J->SetNumberField(TEXT("nx"), N.X);
+		J->SetNumberField(TEXT("ny"), N.Y);
+		J->SetNumberField(TEXT("nz"), N.Z);
+		J->SetBoolField(TEXT("connected"), C->IsConnected());
+		return J;
+	}
+
+	UFGPipeConnectionComponent* FindPipePort(UWorld* World, const FVector& P, double Radius)
+	{
+		UFGPipeConnectionComponent* Best = nullptr;
+		double BestDist = Radius;
+		for (TActorIterator<AFGBuildable> It(World); It; ++It)
+		{
+			if (!IsValid(*It)) continue;
+			TArray<UFGPipeConnectionComponent*> Comps;
+			It->GetComponents<UFGPipeConnectionComponent>(Comps);
+			for (UFGPipeConnectionComponent* C : Comps)
+			{
+				if (!C || C->IsConnected() || C->IsSnappingToDisallowed() || C->GetPipeConnectionType() == EPipeConnectionType::PCT_SNAP_ONLY) continue;
+				const double D = FVector::Dist(C->GetComponentLocation(), P);
+				if (D > BestDist) continue;
+				Best = C;
+				BestDist = D;
+			}
+		}
+		return Best;
+	}
+
+	// Opens the pipe hologram's own path, which only its subclasses can read.
+	struct FPipeOpener : AFGPipelineHologram
+	{
+		static TArray<FSplinePointData> Points(AFGPipelineHologram* H) { return (H->*(&FPipeOpener::GetSplineData))(); }
+	};
+
+	// A pipe for fluids: query, from {x,y,z}, to {x,y,z}. An end within snap_m of a free port joins it.
+	FMcpToolResult ToolBuildPipe(const TSharedPtr<FJsonObject>& Args)
+	{
+		FString Query = TEXT("Desc_Pipeline_C"), Mode;
+		Args->TryGetStringField(TEXT("query"), Query);
+		Args->TryGetStringField(TEXT("mode"), Mode);
+		double Snap = 1;
+		Args->TryGetNumberField(TEXT("snap_m"), Snap);
+		bool bDry = false, bOk = true;
+		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		FVector Ends[2] = {FVector::ZeroVector, FVector::ZeroVector};
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const TSharedPtr<FJsonObject>* O = nullptr;
+			bOk = bOk && Args->TryGetObjectField(i ? TEXT("to") : TEXT("from"), O) && (*O)->TryGetNumberField(TEXT("x"), Ends[i].X) &&
+				(*O)->TryGetNumberField(TEXT("y"), Ends[i].Y) && (*O)->TryGetNumberField(TEXT("z"), Ends[i].Z);
+			Ends[i] *= 100;
+		}
+		if (!bOk) return {true, TEXT("{\"error\":\"arguments from {x,y,z} and to {x,y,z} (meters) required\"}")};
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&]()
+		{
+			TSubclassOf<UFGRecipe> Recipe;
+			FString Product;
+			TArray<FString> Near;
+			APlayerController* PC = World->GetFirstPlayerController();
+			AFGCharacterPlayer* Char = PC ? Cast<AFGCharacterPlayer>(PC->GetPawn()) : nullptr;
+			if (!Char || !ResolveBuildRecipe(Query, Recipe, Product, Near))
+			{
+				Result = TEXT("{\"error\":\"no such pipe, or no player\"}");
+				return;
+			}
+			UFGPipeConnectionComponent* Ports[2] = {nullptr, nullptr};
+			FHitResult Hits[2];
+			for (int32 i = 0; i < 2; ++i)
+			{
+				Ports[i] = Snap > 0 ? FindPipePort(World, Ends[i], Snap * 100) : nullptr;
+				if (i && Ports[1] == Ports[0]) Ports[1] = nullptr;
+				Hits[i] = Ports[i] ? MakePointHit(Ports[i]->GetComponentLocation(), Cast<AFGBuildable>(Ports[i]->GetOwner()), Ports[i]->GetConnectorNormal())
+					: MakePointHit(Ends[i], nullptr, FVector::UpVector);
+			}
+			AFGPipelineHologram* H = Cast<AFGPipelineHologram>(AFGHologram::SpawnHologramFromRecipe(Recipe, Char, Hits[0].Location, Char));
+			if (!H)
+			{
+				Result = TEXT("{\"error\":\"this is not a pipe\"}");
+				return;
+			}
+			if (!H->HasActorBegunPlay()) H->DispatchBeginPlay();
+			if (!Mode.IsEmpty())
+			{
+				const FName Name(Mode == TEXT("straight") ? TEXT("mBuildModeStraight") : Mode == TEXT("curve") ? TEXT("mBuildModeCurve") : Mode == TEXT("rise") ? TEXT("mBuildModeHorzToVert") : TEXT("mBuildModeAuto2D"));
+				FClassProperty* Property = FindFProperty<FClassProperty>(AFGPipelineHologram::StaticClass(), Name);
+				if (UClass* Class = Property ? Cast<UClass>(Property->GetObjectPropertyValue_InContainer(H)) : nullptr) H->SetBuildModeOverride(Class);
+			}
+			// Click the start once, then keep aiming at the end until the game calls the pipe finished.
+			H->UpdateHologramPlacement(Hits[0]);
+			bool bDone = H->DoMultiStepPlacement(true);
+			for (int32 i = 0; i < 30 && !bDone; ++i)
+			{
+				H->UpdateHologramPlacement(Hits[1]);
+				H->Tick(0.05f);
+				bDone = H->DoMultiStepPlacement(true);
+			}
+			FString Path;
+			for (const FSplinePointData& Point : FPipeOpener::Points(H))
+			{
+				const FVector P = H->GetActorTransform().TransformPosition(Point.Location) / 100;
+				Path += FString::Printf(TEXT("%s[%.2f,%.2f,%.2f]"), Path.IsEmpty() ? TEXT("") : TEXT(","), P.X, P.Y, P.Z);
+			}
+			if (!bDone && !bDry)
+			{
+				Result = FString::Printf(TEXT("{\"error\":\"pipe placement did not complete\",\"reasons\":\"%s\",\"path\":[%s]}"), *HoloDisqualifierText(H), *Path);
+				H->Destroy();
+				return;
+			}
+			Result = FinishHoloBuild(H, World, TEXT("pipe"), bDry);
+			FString Joined;
+			for (int32 i = 0; i < 2; ++i)
+			{
+				Joined += FString::Printf(TEXT(",\"%s\":%s"), i ? TEXT("to") : TEXT("from"), Ports[i] ? *FinishJson(PipePort(Ports[i])) : TEXT("null"));
+			}
+			Result = Result.LeftChop(1) + FString::Printf(TEXT(",\"path\":[%s]%s}"), *Path, *Joined);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
 	FMcpToolResult ToolDismantle(const TSharedPtr<FJsonObject>& Args)
@@ -2309,6 +2469,89 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
+	// Replaces glass walls with panes of the Modular Glass mod, in the same place and size. The old wall only
+	// goes when the new pane fills the same space.
+	FMcpToolResult ToolSwapGlass(const TSharedPtr<FJsonObject>& Args)
+	{
+		double X = 0, Y = 0, Z = 0, Radius = 0;
+		if (!Args->TryGetNumberField(TEXT("x"), X) || !Args->TryGetNumberField(TEXT("y"), Y) || !Args->TryGetNumberField(TEXT("z"), Z) || !Args->TryGetNumberField(TEXT("radius_m"), Radius))
+		{
+			return {true, TEXT("{\"error\":\"arguments x,y,z,radius_m (meters) required\"}")};
+		}
+		int32 Limit = 20;
+		Args->TryGetNumberField(TEXT("limit"), Limit);
+		Limit = FMath::Clamp(Limit, 1, 50);
+		bool bDry = false;
+		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		UWorld* World = GetGameWorld();
+		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
+		FString Result;
+		RunOnGameThread([&]()
+		{
+			UClass* Flat = FindObject<UClass>(nullptr, TEXT("/Script/ModularGlass.Build_GlassFlat"));
+			UClass* Curved = FindObject<UClass>(nullptr, TEXT("/Script/ModularGlass.Build_GlassCurved"));
+			AFGBuildableSubsystem* Buildables = AFGBuildableSubsystem::Get(World);
+			if (!Flat || !Curved || !Buildables)
+			{
+				Result = TEXT("{\"error\":\"this needs the Modular Glass mod\"}");
+				return;
+			}
+			struct FOld { AFGBuildable* Wall; float Length, Height, Radius; };
+			TArray<FOld> Found;
+			const FRegexPattern Pattern(TEXT("^Build_Frame_Wall_(\\d+)x(\\d+)_Glass_C$"));
+			for (TActorIterator<AFGBuildable> It(World); It; ++It)
+			{
+				if (!IsValid(*It) || FVector::Dist(It->GetActorLocation(), FVector(X, Y, Z) * 100) > Radius * 100) continue;
+				if (const ABeltlineCurvedGlass* Old = Cast<ABeltlineCurvedGlass>(*It))
+				{
+					Found.Add({*It, FMath::DegreesToRadians(Old->Angle) * Old->Radius, Old->Height, Old->Radius});
+					continue;
+				}
+				FRegexMatcher Match(Pattern, It->GetClass()->GetName());
+				if (Match.FindNext()) Found.Add({*It, FCString::Atof(*Match.GetCaptureGroup(1)) * 100, FCString::Atof(*Match.GetCaptureGroup(2)) * 100, 0});
+			}
+			const auto Set = [](AActor* Actor, const TCHAR* Name, float Value)
+			{
+				if (const FFloatProperty* P = FindFProperty<FFloatProperty>(Actor->GetClass(), Name)) P->SetPropertyValue_InContainer(Actor, Value);
+			};
+			const auto Bounds = [](AActor* Actor)
+			{
+				FVector Middle, Half;
+				Actor->GetActorBounds(true, Middle, Half);
+				return FBox(Middle - Half, Middle + Half);
+			};
+			int32 Swapped = 0;
+			FString Skipped;
+			for (int32 i = 0; !bDry && i < FMath::Min(Limit, Found.Num()); ++i)
+			{
+				const FOld& Old = Found[i];
+				const FTransform At = Old.Wall->GetActorTransform();
+				const FBox Before = Bounds(Old.Wall);
+				AFGBuildable* New = Buildables->BeginSpawnBuildable(Old.Radius > 0 ? Curved : Flat, At);
+				if (!New) break;
+				Set(New, TEXT("Length"), Old.Length);
+				Set(New, TEXT("Height"), Old.Height);
+				Set(New, TEXT("Radius"), Old.Radius);
+				New->FinishSpawning(At);
+				const FBox After = Bounds(New);
+				const double Off = FMath::Max((Before.Min - After.Min).GetAbsMax(), (Before.Max - After.Max).GetAbsMax());
+				UFunction* Dismantle = Old.Wall->FindFunction(FName(TEXT("Dismantle")));
+				if (Off > 50 || !Dismantle)
+				{
+					New->Destroy();
+					const FVector L = At.GetLocation() / 100;
+					Skipped += FString::Printf(TEXT("%s{\"class\":\"%s\",\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"off_m\":%.2f}"), Skipped.IsEmpty() ? TEXT("") : TEXT(","), *Old.Wall->GetClass()->GetName(), L.X, L.Y, L.Z, Off / 100);
+					continue;
+				}
+				// The parts go into the new pane, so nothing comes back.
+				Old.Wall->ProcessEvent(Dismantle, nullptr);
+				++Swapped;
+			}
+			Result = FString::Printf(TEXT("{\"found\":%d,\"swapped\":%d,\"skipped\":[%s]}"), Found.Num(), Swapped, *Skipped);
+		});
+		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
+	}
+
 	// Opens the one protected step of the lift's hologram that we need.
 	struct FLiftOpener : AFGConveyorLiftHologram
 	{
@@ -2422,6 +2665,8 @@ namespace
 			Ends[i] *= 100;
 		}
 		Args->TryGetBoolField(TEXT("dry_run"), bDry);
+		double Turn = 0;
+		Args->TryGetNumberField(TEXT("turn"), Turn);
 		const FVector Way = Ends[1] - Ends[0];
 		if (!bOk || Way.Size() < 50)
 		{
@@ -2430,7 +2675,7 @@ namespace
 		UWorld* World = GetGameWorld();
 		if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
 		FString Result;
-		RunOnGameThread([&World, &Query, &Ends, &Way, bDry, &Result]()
+		RunOnGameThread([&World, &Query, &Ends, &Way, bDry, Turn, &Result]()
 		{
 			TSubclassOf<UFGRecipe> Recipe;
 			FString Product;
@@ -2461,7 +2706,7 @@ namespace
 			if (!H->HasActorBegunPlay()) H->DispatchBeginPlay();
 			H->UpdateHologramPlacement(MakePointHit(Ends[0], nullptr, FVector(0, 0, 1)));
 			// A beam runs along its own X axis.
-			H->SetActorLocationAndRotation(Ends[0], FRotationMatrix::MakeFromX(Way.GetSafeNormal()).Rotator());
+			H->SetActorLocationAndRotation(Ends[0], FQuat(Way.GetSafeNormal(), FMath::DegreesToRadians(Turn)) * FRotationMatrix::MakeFromX(Way.GetSafeNormal()).ToQuat());
 			Length->SetPropertyValue_InContainer(H, Way.Size());
 			Result = FinishHoloBuild(H, World, TEXT("beam"), bDry);
 		});
@@ -3107,6 +3352,15 @@ namespace
 				}
 				J->SetArrayField(TEXT("connections"), Conns);
 
+				TArray<TSharedPtr<FJsonValue>> Pipes;
+				TArray<UFGPipeConnectionComponent*> PipeComps;
+				M->GetComponents<UFGPipeConnectionComponent>(PipeComps);
+				for (UFGPipeConnectionComponent* C : PipeComps)
+				{
+					if (C) Pipes.Add(MakeShared<FJsonValueObject>(PipePort(C)));
+				}
+				if (Pipes.Num()) J->SetArrayField(TEXT("pipes"), Pipes);
+
 				TArray<TSharedPtr<FJsonValue>> Power;
 				TArray<UFGPowerConnectionComponent*> PComps;
 				M->GetComponents<UFGPowerConnectionComponent>(PComps);
@@ -3632,7 +3886,7 @@ namespace
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
 	}
 
-	FMcpToolResult ToolTeleportPlayer(const TSharedPtr<FJsonObject>& Args)
+	FMcpToolResult ToolTeleportPlayer(const TSharedPtr<FJsonObject>& Args, bool bStop = false)
 	{
 		double X = 0, Y = 0, Z = 0;
 		if (!Args->TryGetNumberField(TEXT("x"), X) || !Args->TryGetNumberField(TEXT("y"), Y) || !Args->TryGetNumberField(TEXT("z"), Z))
@@ -3647,10 +3901,15 @@ namespace
 		}
 
 		FString Result;
-		RunOnGameThread([&World, X, Y, Z, &Result]()
+		RunOnGameThread([&World, X, Y, Z, bStop, &Result]()
 		{
 			APlayerController* PC = World->GetFirstPlayerController();
 			APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			if (bStop && !Cast<AFGCharacterPlayer>(Pawn))
+			{
+				Result = TEXT("{\"error\":\"Get out of the vehicle first.\"}");
+				return;
+			}
 			if (!Pawn)
 			{
 				Result = TEXT("{\"error\":\"no player pawn\"}");
@@ -3659,6 +3918,9 @@ namespace
 			const FVector Target(X * 100.0, Y * 100.0, Z * 100.0);
 			FHitResult Hit;
 			const bool bOk = Pawn->K2_SetActorLocation(Target, false, Hit, true);
+			// Without this, the speed of a fall is kept and the landing hurts.
+			UPawnMovementComponent* Movement = Pawn->GetMovementComponent();
+			if (bStop && Movement) Movement->StopMovementImmediately();
 			Result = bOk ? TEXT("{\"ok\":true}") : TEXT("{\"error\":\"move blocked\"}");
 		});
 		return Result.IsEmpty() ? FMcpToolResult{true, TEXT("{\"error\":\"game thread timeout\"}")} : FMcpToolResult{false, Result};
@@ -3675,11 +3937,14 @@ FMcpToolResult ToolSpawnBuildable(const TSharedPtr<FJsonObject>& Args)
 	Args->TryGetNumberField(TEXT("y"), Y);
 	Args->TryGetNumberField(TEXT("z"), Z);
 	Args->TryGetNumberField(TEXT("yaw"), Yaw);
+	// Floor holes need to know how thick the floor is, or both their rings end up inside it.
+	double Thickness = 0;
+	Args->TryGetNumberField(TEXT("thickness_m"), Thickness);
 
 	UWorld* World = GetGameWorld();
 	if (!World) return {true, TEXT("{\"error\":\"no active game world\"}")};
 	FString Result;
-	RunOnGameThread([&World, Query, X, Y, Z, Yaw, &Result]()
+	RunOnGameThread([&World, Query, X, Y, Z, Yaw, Thickness, &Result]()
 	{
 		TArray<FString> Near;
 		UClass* Cls = FindClassByPattern(AFGBuildable::StaticClass(), Query, Near);
@@ -3700,6 +3965,10 @@ FMcpToolResult ToolSpawnBuildable(const TSharedPtr<FJsonObject>& Args)
 		if (BS)
 		{
 			B = BS->BeginSpawnBuildable(Cls, T);
+			if (AFGBuildablePassthroughBase* Hole = Cast<AFGBuildablePassthroughBase>(B); Hole && Thickness > 0)
+			{
+				Hole->SetSnappedBuildingThickness_BeforeBeginPlay(Thickness * 100);
+			}
 			if (B) UGameplayStatics::FinishSpawningActor(B, T);
 		}
 		if (!B)
@@ -4133,11 +4402,12 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"get_buildables_summary","description":"Histogram of all built objects grouped by class name, sorted by count.","inputSchema":{"type":"object","properties":{}}},
 	{"name":"find_buildables","description":"Find buildables by class-name substring and/or radius around a point (meters). Args: name (string), near_x/near_y/near_z (numbers), radius_m (default 100), limit (default 50).","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"near_x":{"type":"number"},"near_y":{"type":"number"},"near_z":{"type":"number"},"radius_m":{"type":"number"},"limit":{"type":"integer"}}}},
 	{"name":"get_player_inventory","description":"Player inventory: item display names and counts, total slots.","inputSchema":{"type":"object","properties":{}}},
-	{"name":"set_recipe","description":"Set production recipe on nearest manufacturer to point by product name (localized substring). Args: x,y,z (meters), product, radius_m (default 10).","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"product":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z","product"]}},
+	{"name":"set_recipe","description":"Set production recipe on nearest manufacturer to point by product name (localized substring), or by recipe: the exact recipe name, for alternates. Args: x,y,z (meters), product or recipe, radius_m (default 10).","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"product":{"type":"string"},"recipe":{"type":"string"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"get_ground_z","description":"Terrain/building surface Z (meters) at x,y via down-ward trace. Args: x,y (meters).","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"}},"required":["x","y"]}},
 	{"name":"resource_node","description":"Inspect nearest resource node: occupied flag, fix_miner assigns the node to a nearby spawned miner (vanilla SetResourceNode path). Args: x, y (meters), radius_m (default 40), clear_occupied (bool), fix_miner (bool), step (int, diagnostics).","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"radius_m":{"type":"number"},"clear_occupied":{"type":"boolean"},"fix_miner":{"type":"boolean"}},"required":["x","y"]}},
 	{"name":"get_resource_nodes","description":"Resource nodes: resource name, purity (Impure/Normal/Pure), location in meters. Args: limit (default 60).","inputSchema":{"type":"object","properties":{"limit":{"type":"integer"}}}},
 	{"name":"list_recipes","description":"Game crafting/build recipes (products + ingredients with display names; buildable recipes marked with hologram class). Args: item (substring filter on product names, e.g. 'conveyor'), limit (default 40).","inputSchema":{"type":"object","properties":{"item":{"type":"string"},"limit":{"type":"integer"}}}},
+	{"name":"go_to","description":"Move the player on foot to x,y,z in meters and stop any fall.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"teleport_player","description":"Teleport the player to x,y,z in meters.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_convert","description":"Convert lightweight instanced buildables (foundations!) into real actors within radius of a point.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z"]}},
 	{"name":"lightweight_list","description":"List lightweight instanced buildables (foundations/walls) near x,y within radius_m: class, index, position.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y"]}},
@@ -4148,14 +4418,16 @@ FString FMcpTools::GetToolsListJson()
 	{"name":"give_player","description":"Put unlocked items in a player's inventory: all of them, or none when there is no room. Takes ids from list_players.","inputSchema":{"type":"object","properties":{"player":{"type":"number"},"item":{"type":"string"},"count":{"type":"number"}},"required":["player","item","count"]}},
 	{"name":"get_power_shards","description":"How many power shards the player owns (inventory and depot), and whether overclocking is unlocked.","inputSchema":{"type":"object","properties":{}}},
 	{"name":"set_clock","description":"Set the clock speed in percent of the machine at x,y,z. Uses the player's power shards when needed.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"percent":{"type":"number"},"radius_m":{"type":"number"}},"required":["x","y","z","percent"]}},
-	{"name":"spawn_buildable","description":"Spawn a buildable class directly (for special classes with no build recipe, e.g. Build_Hub_C). Args: query (exact class name preferred), x,y,z (meters), yaw (deg).","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"}},"required":["query"]}},
+	{"name":"spawn_buildable","description":"Spawn a buildable class directly (for special classes with no build recipe, e.g. Build_Hub_C). Args: query (exact class name preferred), x,y,z (meters), yaw (deg), thickness_m (floor holes only: the floor's thickness, with z in its middle).","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"},"thickness_m":{"type":"number"}},"required":["query"]}},
 	{"name":"move_buildable","description":"Move the nearest buildable whose class contains 'name' (from near_x/y/z within radius_m) to x,y,z. Useful for relocating stasis-parked buildables. Args: name, near_x,near_y,near_z, radius_m, x,y,z.","inputSchema":{"type":"object","properties":{"name":{"type":"string"},"near_x":{"type":"number"},"near_y":{"type":"number"},"near_z":{"type":"number"},"radius_m":{"type":"number"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"}},"required":["name","x","y","z"]}},
 )json";
 	static const TCHAR* ToolsJsonA2 = LR"json(
 	{"name":"build_curved_glass","description":"A glass wall that follows a curve. x,y centre of the curve, z foot of the wall, radius, from_deg, to_deg (at most 180 apart), height, in meters. glass and frame: optional game material paths.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius":{"type":"number"},"from_deg":{"type":"number"},"to_deg":{"type":"number"},"height":{"type":"number"},"glass":{"type":"string"},"frame":{"type":"string"}},"required":["x","y","z","radius","from_deg","to_deg","height"]}},
+	{"name":"swap_glass","description":"Replace frame glass walls and curved glass within radius_m of x,y,z by panes of the Modular Glass mod, same place and size. At most limit (default 20, max 50) per call. dry_run only counts.","inputSchema":{"type":"object","properties":{"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"radius_m":{"type":"number"},"limit":{"type":"integer"},"dry_run":{"type":"boolean"}},"required":["x","y","z","radius_m"]}},
 	{"name":"build_floor_hole","description":"The finished plate around a lift or pipe that goes through a floor. x,y and z of the floor's top in meters. query: Desc_FoundationPassthrough_Lift_C (default) or Desc_FoundationPassthrough_Pipe_C. dry_run only checks.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"x":{"type":"number"},"y":{"type":"number"},"z":{"type":"number"},"yaw":{"type":"number"},"dry_run":{"type":"boolean"}},"required":["x","y","z"]}},
+	{"name":"build_pipe","description":"A pipe for fluids. from and to {x,y,z} in meters. Ends within snap_m (default 1) of a free pipe port join it. mode: straight, curve, 2d or rise (flat first, then straight up). Ports are listed under pipes in get_machine_status.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"from":{"type":"object"},"to":{"type":"object"},"mode":{"type":"string"},"snap_m":{"type":"number"},"dry_run":{"type":"boolean"}},"required":["from","to"]}},
 	{"name":"build_lift","description":"A conveyor lift from where parts go in to where they come out, straight up or down. from {x,y,z,yaw}, to {z,yaw} in meters. Ends within snap_m (default 1) of a free connector join it. query picks the lift, dry_run only checks.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"from":{"type":"object"},"to":{"type":"object"},"snap_m":{"type":"number"},"dry_run":{"type":"boolean"}},"required":["from","to"]}},
-	{"name":"build_beam","description":"Build a beam or column from one place to another. query (e.g. Desc_Beam_Concrete_C), from {x,y,z}, to {x,y,z} in meters. dry_run only checks.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"from":{"type":"object"},"to":{"type":"object"},"dry_run":{"type":"boolean"}},"required":["query","from","to"]}},
+	{"name":"build_beam","description":"Build a beam or column from one place to another. query (e.g. Desc_Beam_Concrete_C), from {x,y,z}, to {x,y,z} in meters. turn spins it around its own length, in degrees. dry_run only checks.","inputSchema":{"type":"object","properties":{"query":{"type":"string"},"turn":{"type":"number"},"from":{"type":"object"},"to":{"type":"object"},"dry_run":{"type":"boolean"}},"required":["query","from","to"]}},
 	{"name":"clear_plants","description":"Remove trees, bushes and grass that give leaves, wood, mycelia or petals, and keep those while there is room. They do not grow back. areas [{x,y,low,high,half}] in meters: squares of half to each side between two heights. dry_run only counts.","inputSchema":{"type":"object","properties":{"areas":{"type":"array","items":{"type":"object"}},"dry_run":{"type":"boolean"}},"required":["areas"]}},
 	{"name":"set_phase","description":"Set the game phase (legit advanced game rule, unlocks research trees up to that phase). Args: index (0-based phase number).","inputSchema":{"type":"object","properties":{"index":{"type":"integer"}},"required":["index"]}},
 	{"name":"give_item","description":"Give items to the player inventory (or nearest storage at storage_x/y/z). Args: item (display name like 'Steel Ingot' or class), count (default 1, max 10000), optional storage_x/storage_y/storage_z.","inputSchema":{"type":"object","properties":{"item":{"type":"string"},"count":{"type":"integer"},"storage_x":{"type":"number"},"storage_y":{"type":"number"},"storage_z":{"type":"number"}},"required":["item"]}},
@@ -4273,6 +4545,14 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	{
 		return ToolDismantle(Args);
 	}
+	if (ToolName == TEXT("swap_glass"))
+	{
+		return ToolSwapGlass(Args);
+	}
+	if (ToolName == TEXT("go_to"))
+	{
+		return ToolTeleportPlayer(Args, true);
+	}
 	if (ToolName == TEXT("teleport_player"))
 	{
 		return ToolTeleportPlayer(Args);
@@ -4296,6 +4576,10 @@ FMcpToolResult FMcpTools::Call(const FString& ToolName, const FString& ParamsJso
 	if (ToolName == TEXT("build_floor_hole"))
 	{
 		return ToolBuildFloorHole(Args);
+	}
+	if (ToolName == TEXT("build_pipe"))
+	{
+		return ToolBuildPipe(Args);
 	}
 	if (ToolName == TEXT("build_lift"))
 	{

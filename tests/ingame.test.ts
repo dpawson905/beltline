@@ -15,6 +15,9 @@ const game = vi.hoisted(() => ({
   asked: [] as string[],
   own: false,
   shards: 0,
+  me: { x: 3, y: 5, z: 2 },
+  moves: [] as { x: number; y: number; z: number }[],
+  loads: 0,
 }))
 vi.mock('../src/desktop/rust', () => ({
   call: async (name: string, request?: { tool: string; input: Input }) => {
@@ -23,8 +26,14 @@ vi.mock('../src/desktop/rust', () => ({
     game.asked.push(tool)
     const near = (t: Thing, r: number) =>
       Math.hypot(t.x - (input.near_x ?? input.x), t.y - (input.near_y ?? input.y)) < r
-    if (tool === 'get_player_state') return { positionMeters: { x: 3, y: 5, z: 2 }, yawDegrees: 91 }
-    if (tool === 'get_ground_z') return { groundZ_m: game.ground }
+    if (tool === 'get_player_state') return { positionMeters: { ...game.me }, yawDegrees: 91 }
+    if (tool === 'go_to') {
+      game.me = { x: input.x, y: input.y, z: input.z }
+      game.moves.push(game.me)
+      return { ok: true }
+    }
+    if (tool === 'get_ground_z')
+      return game.loads-- > 0 ? { error: 'no hit' } : { groundZ_m: game.ground }
     if (tool === 'find_buildables')
       return { items: game.things.filter((t) => !t.type.includes('Found') && near(t, input.radius_m)) }
     if (tool === 'lightweight_list')
@@ -77,7 +86,7 @@ vi.mock('../src/desktop/rust', () => ({
     return { gone: false }
   },
 }))
-const { buildInGame, survey, takeAway, give, people } = await import('../src/desktop/game')
+const { buildInGame, survey, takeAway, give, people, goTo } = await import('../src/desktop/game')
 
 const boards = lessons.map((l) => solutions(l))
 const home = { x: 0, y: 0, z: 0, turn: 0 }
@@ -219,5 +228,35 @@ describe('building in the running game', () => {
     expect(items.map((i) => i.name)).toEqual(['Cable', 'Jetpack'])
     expect(await give(players[0].id, 'Jetpack', 1)).toBe(1)
     await expect(give(players[0].id, 'Cable', 9)).rejects.toThrow('Not enough room')
+  })
+
+  it('moves the player onto land that has to load first, and back', async () => {
+    vi.useFakeTimers()
+    try {
+      const home = { ...game.me }
+      game.own = true
+      game.ground = 41
+      game.loads = 4
+      const going = goTo({ x: 900, y: -700, z: 40 })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(await going).toEqual(home)
+      // It waits above the land until there is something to stand on.
+      expect(game.moves.slice(0, -1).every((m) => m.z === 70)).toBe(true)
+      expect(game.me).toEqual({ x: 900, y: -700, z: 42.5 })
+      await goTo(home, true)
+      expect(game.me).toEqual(home)
+
+      game.loads = 1000
+      const stuck = expect(goTo({ x: 9, y: 9, z: 0 })).rejects.toThrow('did not load')
+      await vi.advanceTimersByTimeAsync(60000)
+      await stuck
+      expect(game.me).toEqual(home)
+      game.own = false
+      await expect(goTo({ x: 1, y: 1 })).rejects.toThrow('Beltline Link')
+    } finally {
+      vi.useRealTimers()
+      game.loads = 0
+      game.ground = 0
+    }
   })
 })
